@@ -33,7 +33,7 @@ def 请求(方法, 路径, 数据=None, token=None):
 
 # 建用户：同伴账号
 用户名 = "luowenting"
-密码 = "Peer@Review2026"
+密码 = os.environ.get("PEER_PASSWORD", "Peer@Review2026（仅本地演示用，请自行设置 PEER_PASSWORD）")
 
 try:
     用户 = 请求("POST", "/users", {

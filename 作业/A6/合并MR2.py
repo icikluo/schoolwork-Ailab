@@ -1,12 +1,13 @@
 """A6：同伴确认 + 维护者合并 MR !2 + 关闭 Issue #3"""
 import json
 import os
+import os
 import urllib.error
 import urllib.request
 
 BASE = "http://127.0.0.1:8929/api/v4"
 ADMIN = os.environ["GLTOKEN"]
-同伴token = "***REVOKED_A6_CREDENTIAL_REMOVED***"
+同伴token = os.environ["PEER_TOKEN"]
 
 
 def 请求(方法, 路径, 数据=None, token=None):
