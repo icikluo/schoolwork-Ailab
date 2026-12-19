@@ -666,7 +666,21 @@ button {
   white-space: nowrap;
 }
 .标记已吃按钮:hover { background: var(--绿-主); color: var(--卡白); }
-.已吃徽章 { font-size: 12px; color: var(--绿-主); white-space: nowrap; }
+/* A6 · Issue #3：已吃徽章原来只有 12px 绿字，满屏表格里几乎看不见。
+   改为带背景的胶囊标签，与「我的小窝」任务徽章的视觉强度对齐。 */
+.已吃徽章 {
+  font-size: 12px;
+  color: var(--卡白);
+  background: var(--绿-主);
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+  line-height: 1.6;
+}
+/* 已吃的那一行：只淡化菜名，不降整行透明度。
+   A6 · MR !2 评审意见：整行 opacity 会把徽章也一起淡掉，
+   等于削弱了刚加强的东西。改为只让菜名退后，徽章保持正常强度。 */
+.计划餐.已吃行 .菜名 { opacity: 0.6; }
 #偏差说明 { margin-top: 12px; }
 
 /* ---------- 功能增强（v0.4.1） ---------- */
