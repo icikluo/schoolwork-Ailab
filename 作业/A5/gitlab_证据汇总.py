@@ -52,8 +52,12 @@ print()
 notes = 请求("GET", "/merge_requests/1/notes")
 notes = [n for n in notes if not n.get("system")]
 print(f"【讨论】{len(notes)} 条（排除系统消息）")
-评审 = [n for n in notes if "评审意见" in n["body"]]
-回复 = [n for n in notes if "回复评审意见" in n["body"]]
+# 2026-12-19 两次修正后的分类规则：
+#   第 1 次用「评审意见」子串 → 回复里也含这三个字，重复计数
+#   第 2 次用「回复评审意见」开头 → 漏掉「关于评审意见 3」这条回复
+#   现在：只有**以「### 评审意见」开头**的才算评审意见，其余视为回复。
+评审 = [n for n in notes if n["body"].lstrip().startswith("### 评审意见 ")]
+回复 = [n for n in notes if n not in 评审]
 print(f"  评审意见: {len(评审)} 条")
 print(f"  回复意见: {len(回复)} 条")
 print()
