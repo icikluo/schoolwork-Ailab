@@ -4,12 +4,13 @@
 """
 import json
 import os
+import os
 import urllib.error
 import urllib.request
 
 BASE = "http://127.0.0.1:8929/api/v4"
 ADMIN = os.environ["GLTOKEN"]
-同伴token = "glpat-_k0_XnfKeJR416dIb7Pkhm86MQp1OjQH.01.0w1hgmvib"
+同伴token = os.environ["PEER_TOKEN"]
 
 
 def 请求(方法, 路径, 数据=None, token=None):
