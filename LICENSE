@@ -1,0 +1,99 @@
+MIT License
+
+Copyright (c) 2026 知夏蓝洛（icikluo）
+
+---
+
+## 本许可证的**适用范围**（重要，请先读这一段）
+
+本仓库是**代码与素材混合**的，两者的授权**不同**。上面的 MIT 协议**只覆盖代码**：
+
+| 内容 | 路径 | 本 MIT 协议是否覆盖 |
+|---|---|---|
+| **源代码** | `自选作品/*.js`、`自选作品/*.html`、`自选作品/样式.css` | ✅ **是** |
+| **测试脚本与工具** | `自选作品/测试/*.py`、`自选作品/工具/*.py` | ✅ **是** |
+| **文档** | `自选作品/文档/*.md`、`自选作品/README.md`、`作业/**/*.md` | ✅ **是** |
+| **数据契约** | `自选作品/schema/*.json` | ✅ **是** |
+| 食谱配图（Unsplash 来源） | `自选作品/数据/图片/r001–r024` | ❌ **否**，遵循 [Unsplash License](https://unsplash.com/license) |
+| 食谱配图（课程素材） | 其中 2 张 | ❌ **否**，课程作业专用，不得再分发 |
+| 食谱配图（AI 生成） | `自选作品/数据/图片/r025–r040`（16 张） | ❌ **否**，见下方「AI 生成内容」 |
+| 动作配图 | `自选作品/数据/动作图片/` | ❌ **否**，5 张课程素材 + 其余 AI 生成 |
+| **3D 模型与贴图** | `自选作品/美术/*.glb`、`自选作品/美术/*.jpg`<br>`自选作品/数据/角色模型.js`、`房间模型.js`、`数据/模型/*.js` | ❌ **否**，由 **Tripo AI** 生成，须遵守 Tripo 的服务条款 |
+
+**简言之：你可以自由使用、修改、再分发本项目的代码；但素材图片与 3D 模型不随代码一同授权。**
+
+---
+
+## MIT 协议正文（适用于上表标注「是」的部分）
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---
+
+## 为什么用 MIT，而不是 Apache-2.0 或 GPL
+
+| 选项 | 是否采用 | 理由 |
+|---|---|---|
+| **MIT** | ✅ **采用** | 最简短、与本项目「零依赖、双击就能跑」的取向一致；课程作业场景不需要专利授权条款 |
+| Apache-2.0 | ❌ | 条款更完备（含专利授权），但文本长、对课程作业来说过重；本项目没有需要保护的核心专利 |
+| GPL-3.0 | ❌ | 传染性协议，会要求使用本作品代码的人同样开源，与「教学示例」的定位不符 |
+
+---
+
+## 附：素材来源与已知限制（诚实记录）
+
+### 1. 3D 模型：Tripo AI 生成
+
+`自选作品/美术/` 下的 GLB 模型（男孩玩偶、迷你客厅、各件家具）由项目所有者在 **Tripo AI** 生成后提供。
+记录见 `自选作品/文档/养成系统-方案-v3.md` 第 5.9 / 5.10 / 5.12 节。
+
+**已知限制（如实记录）**：
+
+1. 本仓库内**没有**保存 Tripo 的授权凭证或当时的服务条款快照。
+2. 撰写本文件时（2026-12-19）**未能联网核实** Tripo 当前的服务条款，
+   因此本文件**不对这些模型的商用授权状态作任何断言**。
+3. 第三方若要使用这些模型，**必须自行向 Tripo 确认其条款**，不能直接援引本文件的 MIT 协议。
+4. **待办**：若将来需要对外发布，应先补存 Tripo 的授权截图/条款快照到仓库，
+   或在发布前移除 `美术/` 与 `数据/模型/`、`数据/角色模型.js`、`数据/房间模型.js`。
+
+### 2. 食谱文字：参考资料改写
+
+`r025–r040` 的做法参考
+[《减脂饮食全书》](https://github.com/da-damu/fat-loss-diet-book) 整理，**营养值为教学用估算**，
+不构成医学或营养建议。
+
+### 3. 动作要点：MIT 来源改写
+
+训练动作的步骤要点参考
+[exercises-dataset-zh](https://github.com/Devillmy/exercises-dataset-zh)（MIT License）的中文说明提炼改写。
+
+### 4. 图片来源
+
+24 张食谱配图来自 [Unsplash](https://unsplash.com)（遵循 Unsplash License），
+其余为课程素材或 AI 生成。详见根 `README.md`「版权说明」一节。
+
+---
+
+## 免责声明
+
+本作品是**课程学习用途**的教学示例。
+
+- 营养数据为教学用估算值，**不构成医学或营养建议**；
+- 健身动作仅作要点提示，**不构成专业教练指导**；
+- 使用的第三方素材授权以各自来源方的条款为准，本文件不代为授权。
