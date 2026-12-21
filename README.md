@@ -141,7 +141,13 @@
 
 ## 四、测试
 
-需要 Python 3（仅测试用，作品本身不需要）。
+需要 Python 3（仅测试用，作品本身不需要），**无需安装任何第三方包**。
+
+> ⚠️ **Windows 终端先设 UTF-8，否则十一项测试会全部报 `UnicodeEncodeError`。**
+> PowerShell：`$env:PYTHONUTF8='1'; $env:PYTHONIOENCODING='utf-8'`
+> cmd：`set PYTHONUTF8=1`
+>
+> （第 12 周盲测发现：这条提醒原在本节末尾，先看命令、后看提示的人会漏掉。）
 
 ```bash
 cd 自选作品
