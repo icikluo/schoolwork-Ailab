@@ -43,6 +43,7 @@
 
     <main class="容器">
       <div class="首屏网格">
+      <div class="首屏左列">
       <section class="卡片 今日卡片" id="进度卡片">
         <div class="今日头">
           <h2>今日摄入</h2>
@@ -65,6 +66,14 @@
           <div class="营养项"><span>蛋白质</span><b id="总蛋白质">0</b><small id="蛋白目标">g</small></div>
         </div>
       </section>
+      <section class="卡片 速览卡">
+        <div class="卡片头">
+          <h2>今日记录</h2>
+          <a class="文字按钮" href="记录.html">查看明细 →</a>
+        </div>
+        <p class="提示">今天已记录 <b id="左栏记录数">0</b> 道菜。移除记录、清空今日、回看近 7 天都在「记录与回看」页。</p>
+      </section>
+      </div>
       <section class="卡片 首屏推荐卡" id="推荐卡片">
         <div class="卡片头">
           <h2>为你推荐</h2>
@@ -74,14 +83,6 @@
         <ul class="食谱列表" id="推荐列表"></ul>
       </section>
       </div>
-
-      <section class="卡片 速览卡">
-        <div class="卡片头">
-          <h2>今日记录</h2>
-          <a class="文字按钮" href="记录.html">查看明细 →</a>
-        </div>
-        <p class="提示">今天已记录 <b id="左栏记录数">0</b> 道菜。移除记录、清空今日、回看近 7 天都在「记录与回看」页。</p>
-      </section>
     </main>
 
     <footer class="页脚">
