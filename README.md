@@ -11,22 +11,13 @@
 
 ### 怎么跑
 
-**方式一：下载压缩包（推荐新手）**
-
-[⬇️ 下载 食谱搭配-v0.6.zip](https://github.com/icikluo/schoolwork-Ailab/releases/latest/download/食谱搭配-v0.6.zip)　
-（约 31 MB，解压后双击 `index.html` 即可，内含《开始使用.md》）
-
-**方式二：克隆仓库后直接打开**
-
 ```bash
 git clone git@github.com:icikluo/schoolwork-Ailab.git
 # 然后双击 自选作品/index.html
 ```
 
 不需要 Node.js、npm、联网或任何构建步骤。推荐浏览器：Chrome / Edge。
-
-> 压缩包只含运行所需文件（不含 97 MB 的 `美术/` GLB 原件和生成工具），
-> 已实测解压后十一项测试全部通过。
+全部数据存在浏览器 localStorage，关掉再开还在。
 
 ### 里有什么
 
