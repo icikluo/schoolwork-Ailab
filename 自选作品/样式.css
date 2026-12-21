@@ -589,7 +589,7 @@ button {
 .计划日:not(.收起) .计划日头 { border-bottom: 1px dashed var(--绿-边); margin-bottom: 8px; }
 .计划日.收起 .计划餐 { display: none; }
 .计划日.收起 .计划日头 { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
-.计划日名 { font-weight: 500; font-size: 14px; color: var(--绿-深); }
+.计划日名 { font-weight: 500; font-size: 14px; color: var(--绿-深); flex: 1; }
 .计划日名::after {
   content: "▾";
   font-size: 11px;
@@ -607,6 +607,18 @@ button {
   padding: 6px 0;
   font-size: 13px;
 }
+
+.计划刷新按钮 {
+  padding: 3px 10px;
+  background: var(--绿-浅);
+  color: var(--绿-深);
+  border: none;
+  border-radius: 6px;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.计划刷新按钮:hover { background: var(--绿-主); color: var(--卡白); }
 .计划餐 + .计划餐 { border-top: 1px solid #F2F0E7; }
 .餐次标签 { flex: 0 0 44px; font-size: 11px; color: var(--文字-淡); }
 .计划餐 .菜名 { flex: 1; }
