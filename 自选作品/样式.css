@@ -285,6 +285,13 @@ b, strong, .热量, .营养明细, .计划日统计 {
   /* 各自按内容高度，不让短卡片被推荐列表撑出一大块空白 */
   align-items: start;
 }
+/* 左列：今日摄入 + 今日记录（记录卡填在摄入卡下方，避免左列空一大块） */
+.首屏左列 {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
 .首屏推荐卡 {
   display: flex;
   flex-direction: column;
@@ -619,6 +626,12 @@ button {
   cursor: pointer;
 }
 .计划刷新按钮:hover { background: var(--绿-主); color: var(--卡白); }
+/* 每道菜单独的刷新按钮：比日级刷新更小，和「标记已吃」并排不挤 */
+.餐刷新按钮 {
+  padding: 3px 8px;
+  font-size: 11px;
+  flex: none;
+}
 .计划餐 + .计划餐 { border-top: 1px solid #F2F0E7; }
 .餐次标签 { flex: 0 0 44px; font-size: 11px; color: var(--文字-淡); }
 .计划餐 .菜名 { flex: 1; }

@@ -742,6 +742,89 @@
     return 计划;
   }
 
+  // 刷新一餐：只换指定那一道菜，当天其余两餐不动。
+  // 硬约束不变：当天合计不得超过每日目标（找不到合适替代菜时原样返回，宁可换不动也不破额度）。
+  // 连续点刷新时按候选排序轮转（轮次记在 计划.刷新轮），避免只在两道菜之间来回跳。
+  function 刷新一餐(计划, 天序号, 餐下标) {
+    var 日 = 计划 && 计划.天数[天序号 - 1];
+    if (!日 || !日.餐 || 餐下标 < 0 || 餐下标 >= 日.餐.length) return 计划;
+    var 当前 = 日.餐[餐下标];
+    var 本群体菜 = window.食谱数据.filter(function (菜) {
+      return 菜.人群.indexOf(计划.人群) !== -1;
+    });
+
+    // 当天其余餐占用的额度与菜 id
+    var 其余卡路里 = 0;
+    var 同日其他ids = [];
+    日.餐.forEach(function (餐, i) {
+      if (i === 餐下标) return;
+      其余卡路里 += 餐.卡路里;
+      同日其他ids.push(餐.id);
+    });
+    var 可用额度 = 计划.每日目标 - 其余卡路里;
+    if (可用额度 <= 0) return 计划;
+
+    // 与生成计划一致的三餐配额：早 35% / 午 35% / 晚 30%
+    var 餐份量 = [0.35, 0.35, 0.3];
+    var 目标卡 = 计划.每日目标 * 餐份量[餐下标] || 可用额度 / 2;
+
+    // 本周其他天各菜用过几次：用得越多越不优先
+    var 周使用 = {};
+    计划.天数.forEach(function (其他日) {
+      if (其他日.序号 === 天序号) return;
+      其他日.餐.forEach(function (餐) {
+        周使用[餐.id] = (周使用[餐.id] || 0) + 1;
+      });
+    });
+
+    var 可选 = 本群体菜.filter(function (菜) {
+      return 菜.id !== 当前.id &&
+             同日其他ids.indexOf(菜.id) === -1 &&
+             菜.卡路里 <= 可用额度;
+    });
+    // 菜池不够时放宽「同一天不重复」，但绝不放宽额度上限
+    if (可选.length === 0) {
+      可选 = 本群体菜.filter(function (菜) {
+        return 菜.id !== 当前.id && 菜.卡路里 <= 可用额度;
+      });
+    }
+    if (可选.length === 0) return 计划;
+
+    可选.sort(function (a, b) {
+      var 分 = function (菜) {
+        var 卡差 = Math.abs(菜.卡路里 - 目标卡) / 计划.每日目标;
+        var 重复罚 = (周使用[菜.id] || 0) * 0.20;
+        return 卡差 + 重复罚;
+      };
+      return 分(a) - 分(b);
+    });
+
+    var 轮键 = 天序号 + "-" + 当前.餐次;
+    计划.刷新轮 = 计划.刷新轮 || {};
+    var 轮 = 计划.刷新轮[轮键] || 0;
+    var 新菜 = 可选[轮 % 可选.length];
+    计划.刷新轮[轮键] = 轮 + 1;
+
+    日.餐[餐下标] = {
+      餐次: 当前.餐次,
+      id: 新菜.id,
+      名称: 新菜.名称,
+      卡路里: 新菜.卡路里
+    };
+    日.卡路里合计 = Math.round(日.餐.reduce(function (和, 餐) {
+      return 和 + 餐.卡路里;
+    }, 0));
+
+    // 这一餐的「已吃」标记随换菜一起失效
+    var 已吃键值 = 已吃键(天序号, 当前.餐次);
+    if (计划.已吃 && 计划.已吃.length) {
+      计划.已吃 = 计划.已吃.filter(function (键) {
+        return 键 !== 已吃键值;
+      });
+    }
+    return 计划;
+  }
+
   function 渲染计划() {
     var 容器 = 取元素("计划结果");
     var 说明 = 取元素("计划说明");
@@ -823,7 +906,7 @@
         空.textContent = "该人群食谱不足，无法排出三餐。";
         日块.appendChild(空);
       } else {
-        日.餐.forEach(function (餐) {
+        日.餐.forEach(function (餐, 餐下标) {
           var 行 = document.createElement("div");
           行.className = "计划餐";
 
@@ -864,6 +947,22 @@
               行.appendChild(标记按钮);
             }
           }
+
+          // 每道菜单独的「刷新」：只换这一道，当天其余两餐不动
+          var 换菜按钮 = document.createElement("button");
+          换菜按钮.type = "button";
+          换菜按钮.className = "计划刷新按钮 餐刷新按钮";
+          换菜按钮.textContent = "刷新";
+          换菜按钮.title = "换一道菜（当天合计不超目标）";
+          换菜按钮.addEventListener("click", function (事件) {
+            事件.stopPropagation();
+            var 最新 = 读计划();
+            if (!最新) return;
+            刷新一餐(最新, 日.序号, 餐下标);
+            写计划(最新);
+            渲染计划();
+          });
+          行.appendChild(换菜按钮);
 
           日块.appendChild(行);
         });
@@ -1538,6 +1637,7 @@
     生成一天: 生成一天,
     刷新一天: 刷新一天,
     刷新整周: 刷新整周,
+    刷新一餐: 刷新一餐,
     计划天数: 计划天数,
     动作部位: 动作部位
   };
