@@ -100,6 +100,13 @@
 
 ## 跑测试
 
+> ⚠️ **Windows 终端先设 UTF-8，否则十一项测试会全部报 `UnicodeEncodeError`。**
+> PowerShell：`$env:PYTHONUTF8='1'; $env:PYTHONIOENCODING='utf-8'`
+> cmd：`set PYTHONUTF8=1`
+>
+> （第 12 周盲测发现：这条提醒原在下方「运行环境要求」一节里，
+> 直接从目录跳到本节的人会漏掉，然后看到 `'\u2713'` 之类的报错误以为是项目坏了。）
+
 **需要 Python 3.8+，无需安装任何第三方包**（只用标准库）：
 
 ```bash
