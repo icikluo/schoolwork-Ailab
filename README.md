@@ -17,8 +17,8 @@
 # 方式一：直接双击
 自选作品/index.html
 
-# 方式二：在文件管理器里打开（本机路径，随存放位置变化）
-D:\schoolwork-Ailab\自选作品\index.html
+# 方式二：在文件管理器里双击（路径随仓库存放位置变化，无需改代码）
+<仓库根>\自选作品\index.html
 ```
 
 不需要安装 Node.js、不需要 npm install，也不需要联网。
@@ -94,10 +94,10 @@ D:\schoolwork-Ailab\自选作品\index.html
 
 ## 三、目录结构
 
-以下为**仓库实际结构**（本机文件夹为 `D:\schoolwork-Ailab\`）：
+以下为**仓库实际结构**（根目录名随存放位置变化，如本机为 `D:\lab\`）：
 
 ```text
-D:\schoolwork-Ailab\
+<仓库根>\
 ├── 自选作品/                  本学期自选作品（食谱搭配网页）
 │   ├── index.html             入口：今日总览
 │   ├── 目标.html / 食谱.html / 计划.html / 记录.html / 训练.html / 养成.html   7 个功能页
