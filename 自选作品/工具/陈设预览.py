@@ -4,7 +4,9 @@ import json
 import re
 from pathlib import Path
 
-根 = Path(r"D:\lab\自选作品")
+# 相对本脚本定位（工具/ → 自选作品/），换机器 / 换存放目录都能跑。
+# 原版写死 D:\lab\自选作品，迁移后必失败（同 检查语法.py 的老问题）。
+根 = Path(__file__).resolve().parent.parent
 核心 = "\n".join((根 / "测试" / "真房间合成.html").read_text(encoding="utf-8").splitlines()[37:249])
 核心 = 核心.replace(
     'var ibv = g.bufferViews[g.images[0].bufferView], 图起 = ibv.byteOffset || 0;',

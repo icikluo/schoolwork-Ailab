@@ -1,7 +1,8 @@
 # 临时：每件家具四个方向各渲染一次，用来判断「正面」朝哪。
 from pathlib import Path
 
-根 = Path(r"D:\lab\自选作品")
+# 相对本脚本定位（工具/ → 自选作品/），换机器 / 换存放目录都能跑。
+根 = Path(__file__).resolve().parent.parent
 核心 = "\n".join((根 / "测试" / "真房间合成.html").read_text(encoding="utf-8").splitlines()[37:221])
 核心 = 核心.replace(
     'var ibv = g.bufferViews[g.images[0].bufferView], 图起 = ibv.byteOffset || 0;',
