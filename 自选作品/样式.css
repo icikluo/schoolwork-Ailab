@@ -1223,3 +1223,27 @@ button {
   border: 1px solid var(--边框-深); border-radius: 6px; margin-bottom: 8px;
 }
 .会员警示 { color: var(--红); font-size: 11px; margin-top: 8px; }
+/* ============ v2.0 数据可视化（会员专属）============ */
+
+.会员标 {
+  display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 99px;
+  font-size: 10px; font-weight: 400;
+  background: var(--绿-主); color: #fff; vertical-align: middle;
+}
+.可视化小标题 { margin: 14px 0 6px; font-size: 13px; color: var(--文字-淡); font-weight: 500; }
+.可视化统计 {
+  display: flex; gap: 10px; margin-top: 4px; flex-wrap: wrap;
+  font-size: 11px; color: var(--文字-淡);
+}
+.可视化统计 span { white-space: nowrap; }
+.营养条行 { display: flex; align-items: center; gap: 6px; margin: 5px 0; font-size: 12px; }
+.营养条名 { width: 56px; color: var(--文字-淡); flex: none; }
+.营养条槽 {
+  flex: 1; min-width: 0; height: 10px; border-radius: 99px;
+  background: var(--纸底); overflow: hidden;
+}
+.营养条槽 i { display: block; height: 100%; border-radius: 99px; }
+.营养条值 { width: 56px; text-align: right; color: var(--文字); flex: none; }
+可视化锁 { }
+.可视化锁文 { margin: 0 0 4px; font-weight: 500; }
+.可视化锁说明 { margin: 0 0 8px; font-size: 12px; color: var(--文字-淡); }

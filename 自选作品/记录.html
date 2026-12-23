@@ -63,6 +63,11 @@
           <div id="历史内容"></div>
           <p class="提示" id="历史空提示">还没有往日记录，只保留最近 7 天。</p>
         </section>
+
+        <section class="卡片" id="可视化卡片">
+          <h2>数据可视化 <span class="会员标">会员</span></h2>
+          <div id="可视化区"></div>
+        </section>
       </div>
 
       <section class="卡片 提示卡片">
@@ -70,7 +75,8 @@
         <ul class="说明列表">
           <li>点「记录」时会按当前时间自动归入早 / 午 / 晚 / 加餐；半份记录会带「（半份）」标注。</li>
           <li>换天自动结转：昨天的记录进入近 7 天，今天从空白开始；历史只保留最近 7 天。</li>
-          <li>这里只做纯文字回看，不做图表；全部数据仅存在本机，不上传。</li>
+          <li>这里只做纯文字回看；全部数据仅存在本机，不上传。</li>
+          <li>v2.0 起「数据可视化」为<b>会员专属</b>：会员可看近 7 天卡路里趋势与营养构成。</li>
         </ul>
       </section>
     </main>
@@ -90,6 +96,8 @@
   <script src="饮食计算.js"></script>
   <script src="会员.js"></script>
   <script src="会员反馈.js"></script>
+  <script src="可视化数据.js"></script>
+  <script src="可视化反馈.js"></script>
   <script src="脚本.js"></script>
   <div class="会员弹窗" id="会员弹窗" hidden>
     <div class="会员弹窗内容">
