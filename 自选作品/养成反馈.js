@@ -295,15 +295,17 @@
 
   function 注入() {
     var 侧栏 = document.querySelector(".侧栏");
-    // 小窝页的任务区在正文里（手机质感的组件），侧栏不再重复放一份
+    // 小窝页的任务区在正文里（手机质感的组件）；
+    // v2.0：**经验块与任务块都只在「我的小窝」页显示**，其他页面的侧栏不再出现
+    // （用户反馈：首页侧栏的 Lv.3 / 今日任务 太占位，且与「我的小窝」里的功能重复）
     var 在小窝页 = document.body.getAttribute("data-页面") === "小窝";
-    if (侧栏 && !取元素("养成经验块")) {
+    if (侧栏 && 在小窝页 && !取元素("养成经验块")) {
       var 块 = 造经验块();
       var 目标块 = 侧栏.querySelector(".侧栏目标");
       if (目标块 && 目标块.nextSibling) 侧栏.insertBefore(块, 目标块.nextSibling);
       else 侧栏.appendChild(块);
     }
-    if (侧栏 && !在小窝页 && !取元素("养成任务块")) {
+    if (侧栏 && 在小窝页 && !取元素("养成任务块")) {
       var 任务 = document.createElement("div");
       任务.className = "侧栏养成 任务块";
       任务.id = "养成任务块";

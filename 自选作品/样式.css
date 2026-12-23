@@ -1151,7 +1151,9 @@ button {
 
 @media (max-width: 900px) {
   .侧栏养成 { display: none; }
-  .养成胶囊 { display: flex; }
+  /* v2.0：养成胶囊只在「我的小窝」页显示（其他页面不再有养成入口） */
+  .养成胶囊 { display: none; }
+  body[data-页面="小窝"] .养成胶囊 { display: flex; }
   .养成浮层 { left: 50%; right: auto; bottom: 68px; transform: translateX(-50%); align-items: center; }
   .养成提示 { min-width: 0; }
   .主体 { padding-bottom: 68px; }
