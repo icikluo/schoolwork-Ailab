@@ -1254,7 +1254,7 @@ button {
 .像素小窝区 { }
 .像素房间 {
   position: relative;
-  width: 960px; height: 768px;
+  width: 960px; height: 596px;
   max-width: 100%;
   margin: 0 auto;
   border-radius: 12px;
@@ -1276,7 +1276,7 @@ button {
 /* 房间自适应：窄屏用容器缩放，不改变布局 */
 .像素房间 { zoom: 1; }
 @media (max-width: 1000px) {
-  .像素房间 { width: 100%; height: auto; aspect-ratio: 960 / 768; }
+  .像素房间 { width: 100%; height: auto; aspect-ratio: 960 / 596; }
   .像素家具 { transform-origin: top left; }
 }
 .像素控制 {
