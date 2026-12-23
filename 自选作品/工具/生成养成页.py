@@ -482,6 +482,14 @@ def 装配(js):
       <a class="导航项 选中" href="养成.html" data-页="小窝" aria-current="page"><span class="导航图标">🏠</span>我的小窝</a>
     </nav>
     <div class="侧栏底注">记录与目标存在本机浏览器<br>换页、刷新都不会丢</div>
+    <div class="会员卡" id="会员卡">
+      <div class="会员卡标题">👑 会员</div>
+      <div class="会员卡主体" id="会员卡主体"></div>
+      <div class="会员手动区">
+        <input class="会员手动输入" id="会员手动激活输入" placeholder="粘贴激活码" />
+        <button type="button" class="会员手动按钮" id="会员手动激活按钮">激活</button>
+      </div>
+    </div>
   </aside>
 '''
 
@@ -508,6 +516,12 @@ def 装配(js):
             <button type="button" class="文字按钮" id="复位按钮">复位视角</button>
           </div>
         </div>
+      </section>
+
+      <section class="卡片" id="像素小窝卡片">
+        <h2>2D 像素小窝 <span class="会员标">会员</span></h2>
+        <p class="宠物注" style="margin-top:0">会员专属的 2D 像素房间：15 种家具 × 5 种配色，可以换墙纸。</p>
+        <div id="像素小窝区"></div>
       </section>
 
       <div class="小窝网格">
@@ -551,6 +565,10 @@ def 装配(js):
 
   <script src="养成.js"></script>
   <script src="养成反馈.js"></script>
+  <script src="会员.js"></script>
+  <script src="会员反馈.js"></script>
+  <script src="像素小窝数据.js"></script>
+  <script src="像素小窝反馈.js"></script>
 '''
 
 逻辑 = r'''  <script>
@@ -808,6 +826,15 @@ def 装配(js):
     开始加载();
   })();
   </script>
+  <div class="会员弹窗" id="会员弹窗" hidden>
+    <div class="会员弹窗内容">
+      <h3 class="会员弹窗标题">开通会员</h3>
+      <p class="会员弹窗说明">免费版：历史保留 7 天。会员解锁：无限历史 · 数据可视化 · 30 天计划 · 2D 像素小窝。</p>
+      <div class="会员方案区" id="会员方案区"></div>
+      <div class="会员激活区" id="会员激活区"></div>
+      <button type="button" class="会员关闭按钮" id="会员关闭按钮">关闭</button>
+    </div>
+  </div>
 </body>
 </html>
 '''
