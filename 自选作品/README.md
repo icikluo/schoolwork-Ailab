@@ -100,7 +100,7 @@
 
 ## 跑测试
 
-> ⚠️ **Windows 终端先设 UTF-8，否则十一项测试会全部报 `UnicodeEncodeError`。**
+> ⚠️ **Windows 终端先设 UTF-8，否则十二项测试会全部报 `UnicodeEncodeError`。**
 > PowerShell：`$env:PYTHONUTF8='1'; $env:PYTHONIOENCODING='utf-8'`
 > cmd：`set PYTHONUTF8=1`
 >
