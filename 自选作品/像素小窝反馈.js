@@ -53,6 +53,11 @@
     var 配色键 = (配色 && 配色.value) || "caramel";
     var 墙纸 = 取元素("像素小窝墙纸");
     var 墙纸键 = (墙纸 && 墙纸.value) || "plain";
+    var 角色选 = 取元素("像素小窝角色");
+    var 角色键 = (角色选 && 角色选.value) || "brown";
+    var 动作选 = 取元素("像素小窝动作");
+    var 动作序号 = 动作选 ? parseInt(动作选.value, 10) : 0;
+    if (isNaN(动作序号) || 动作序号 < 0 || 动作序号 > 9) 动作序号 = 0;
 
     var 背景 = 数据.背景路径(配色键, 墙纸键);
     var 摆位 = 数据.默认摆位();
@@ -71,14 +76,29 @@
         ' alt="' + 种类.名 + '"' +
         ' style="left:' + 件.x + 'px;top:' + 件.y + 'px" />';
     }
+
+    // 角色（站在房间地面中间偏右，脚底对齐）
+    var 角色 = 数据.找角色(角色键);
+    if (角色) {
+      var 帧 = 角色.帧[动作序号] || 角色.帧[0];
+      html +=
+        '<img class="像素角色" src="' + 数据.角色帧路径(角色键, 动作序号) + '"' +
+        ' alt="' + 角色.名 + ' · ' + 帧.名 + '"' +
+        ' style="left:470px;top:420px" />';
+    }
+
     html += '</div>';
 
-    // 配色 / 墙纸 switcher
+    // 配色 / 墙纸 / 角色 / 动作 切换
     html += '<div class="像素控制">' +
       '<label class="像素控制项">配色 ' +
       '<select id="像素小窝配色">' + 配色选项(数据, 配色键) + '</select></label>' +
       '<label class="像素控制项">墙纸 ' +
       '<select id="像素小窝墙纸">' + 墙纸选项(数据, 墙纸键) + '</select></label>' +
+      '<label class="像素控制项">角色 ' +
+      '<select id="像素小窝角色">' + 角色选项(数据, 角色键) + '</select></label>' +
+      '<label class="像素控制项">动作 ' +
+      '<select id="像素小窝动作">' + 动作选项(数据, 角色键, 动作序号) + '</select></label>' +
       '</div>';
 
     区.innerHTML = html;
@@ -86,8 +106,12 @@
     // 重新绑定选择器
     var 配色新 = 取元素("像素小窝配色");
     var 墙纸新 = 取元素("像素小窝墙纸");
+    var 角色新 = 取元素("像素小窝角色");
+    var 动作新 = 取元素("像素小窝动作");
     if (配色新) 配色新.addEventListener("change", 渲染2D小窝);
     if (墙纸新) 墙纸新.addEventListener("change", 渲染2D小窝);
+    if (角色新) 角色新.addEventListener("change", 渲染2D小窝);
+    if (动作新) 动作新.addEventListener("change", 渲染2D小窝);
   }
 
   function 配色选项(数据, 选中) {
@@ -107,6 +131,27 @@
       var w = 数据.墙纸种类[i];
       html += '<option value="' + w.键 + '"' + (w.键 === 选中 ? " selected" : "") + '>' +
         w.名 + '</option>';
+    }
+    return html;
+  }
+
+  function 角色选项(数据, 选中) {
+    var html = "";
+    for (var i = 0; i < 数据.角色.length; i++) {
+      var r = 数据.角色[i];
+      html += '<option value="' + r.键 + '"' + (r.键 === 选中 ? " selected" : "") + '>' +
+        r.名 + '</option>';
+    }
+    return html;
+  }
+
+  function 动作选项(数据, 角色键, 选中序号) {
+    var r = 数据.找角色(角色键);
+    if (!r) return "";
+    var html = "";
+    for (var i = 0; i < r.帧.length; i++) {
+      html += '<option value="' + i + '"' + (i === 选中序号 ? " selected" : "") + '>' +
+        r.帧[i].名 + '</option>';
     }
     return html;
   }

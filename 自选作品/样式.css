@@ -1291,3 +1291,12 @@ button {
 .像素锁 { text-align: center; padding: 28px 12px; }
 .像素锁文 { margin: 0 0 4px; font-weight: 500; }
 .像素锁说明 { margin: 0 0 10px; font-size: 12px; color: var(--文字-淡); }
+/* 角色（v2.0 双人人物素材包）：脚底对齐房间地面，可悬挂在任意家具前 */
+.像素角色 {
+  position: absolute;
+  image-rendering: pixelated;
+  pointer-events: none;
+  width: 96px;
+  height: auto;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.18));
+}
