@@ -108,6 +108,27 @@ print("4c. 视图层是否把角色画进房间")
 检查("视图层有 动作 下拉", "像素小窝动作" in 反馈源, True)
 
 print()
+print("4d. 走路控制（方向键 / WASD / 屏幕方向键）")
+检查("视图层有移动函数（移动）", "function 移动" in 反馈源, True)
+检查("视图层有 夹位置（边界限制）", "function 夹位置" in 反馈源, True)
+检查("视图层挂键盘监听（keydown）", "keydown" in 反馈源, True)
+检查("支持方向键（ArrowUp）", "ArrowUp" in 反馈源, True)
+检查("支持 WASD（w/s/a/d）", "键 === \"w\"" in 反馈源, True)
+检查("有屏幕方向键（键上/键下/键左/键右）",
+     all(k in 反馈源 for k in ["键上", "键下", "键左", "键右"]), True)
+检查("有步长常量", "步长" in 反馈源, True)
+检查("移动会夹在房间内（最大X/最大Y）",
+     "最大X" in 反馈源 and "最大Y" in 反馈源, True)
+
+print()
+print("4e. 点击角色会笑")
+检查("视图层有 找笑帧", "function 找笑帧" in 反馈源, True)
+检查("找笑帧按「笑」字匹配", 'indexOf("笑")' in 反馈源, True)
+检查("绑定了角色点击事件", 'addEventListener("click"' in 反馈源, True)
+检查("笑 1.2 秒后恢复（1200）", "1200" in 反馈源, True)
+检查("有 笑帧 状态", "笑帧" in 反馈源, True)
+
+print()
 print("5. 养成.html 的接入点")
 检查("养成.html 含 像素小窝区 容器", 'id="像素小窝区"' in 养成页, True)
 检查("养成.html 加载 像素小窝数据.js", 'src="像素小窝数据.js"' in 养成页, True)

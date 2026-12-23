@@ -1300,3 +1300,21 @@ button {
   height: auto;
   filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.18));
 }
+/* 2D 小窝：移动控制条 + 方向键 */
+.像素移动条 {
+  display: flex; align-items: center; justify-content: center;
+  gap: 12px; margin: 8px 0 0; flex-wrap: wrap;
+}
+.像素移动注 { font-size: 11px; color: var(--文字-淡); }
+.像素方向键组 { display: inline-flex; gap: 6px; }
+.像素方向键 {
+  width: 40px; height: 34px;
+  border: 1px solid var(--边框-深); border-radius: 8px;
+  background: var(--卡白); color: var(--文字);
+  font-size: 15px; cursor: pointer; line-height: 1;
+}
+.像素方向键:hover { background: var(--绿-浅); border-color: var(--绿-边); }
+.像素方向键:active { transform: translateY(1px); }
+/* 角色可点（指上去变小手，有 hover 反馈） */
+.像素角色 { transition: filter .15s ease; }
+.像素角色:hover { filter: drop-shadow(0 0 6px rgba(59, 109, 17, 0.5)); }

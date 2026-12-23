@@ -3,6 +3,7 @@
  * 把 像素小窝数据.js 里的素材拼成一间 2D 像素房间：
  *   · 背景 = room_<配色>_<墙纸>.png（960×768，8 倍像素）
  *   · 家具按坐标绝对定位叠在背景上
+ *   · 角色：可在房间里走动（方向键 / WASD / 屏幕方向键），**点一下会笑**
  *   · 会员专属：非会员看到「开通会员解锁 2D 小窝」的提示
  *
  * 素材全部是 PNG，用 <img src> 加载（file:// 下可用，不用 fetch）。
@@ -14,6 +15,18 @@
 (function () {
   "use strict";
 
+  var 房间宽 = 960;
+  var 房间高 = 768;
+  var 角色宽 = 96;
+  var 角色高 = 130;       // 96 宽按比例；实际按图片比例渲染
+  var 步长 = 24;          // 每按一次方向键移动的像素
+
+  // 角色位置（模块级状态，切配色/换角色时不丢）
+  var 位置 = { x: 470, y: 420 };
+  // 点击笑：临时表情帧（毫秒为单位，0 = 没有临时表情）
+  var 笑帧 = null;        // { 角色键, 帧序号, 剩余毫秒 }
+  var 按键监听已挂 = false;
+
   function 取元素(id) {
     return document.getElementById(id);
   }
@@ -21,6 +34,17 @@
   // 会员门槛判断（规则层在 会员.js）
   function 是会员() {
     return !!(window.会员系统 && window.会员系统.是否会员());
+  }
+
+  // 把位置夹在房间范围内
+  function 夹位置(x, y) {
+    var 最大X = 房间宽 - 角色宽;
+    var 最大Y = 房间高 - 角色高;
+    if (x < 0) x = 0;
+    if (x > 最大X) x = 最大X;
+    if (y < 0) y = 0;
+    if (y > 最大Y) y = 最大Y;
+    return { x: x, y: y };
   }
 
   // 渲染整块 2D 小窝区
@@ -33,7 +57,7 @@
       区.innerHTML =
         '<div class="像素锁">' +
         '<p class="像素锁文">🔒 2D 像素小窝是会员专属</p>' +
-        '<p class="像素锁说明">开通会员可拥有的 2D 像素房间（15 种家具 × 5 种配色）。</p>' +
+        '<p class="像素锁说明">开通会员可拥有的 2D 像素房间（15 种家具 × 5 种配色 × 双人角色）。</p>' +
         '<button type="button" class="会员开通按钮" id="像素小窝开通按钮">开通会员</button>' +
         '</div>';
       var 按钮 = 取元素("像素小窝开通按钮");
@@ -62,8 +86,12 @@
     var 背景 = 数据.背景路径(配色键, 墙纸键);
     var 摆位 = 数据.默认摆位();
 
+    var pos = 夹位置(位置.x, 位置.y);
+    位置.x = pos.x;
+    位置.y = pos.y;
+
     var html =
-      '<div class="像素房间">' +
+      '<div class="像素房间" id="像素房间">' +
       '<img class="像素房间背景" src="' + 背景 + '" alt="像素小窝背景" />';
 
     // 家具叠在背景上
@@ -77,19 +105,25 @@
         ' style="left:' + 件.x + 'px;top:' + 件.y + 'px" />';
     }
 
-    // 角色（站在房间地面中间偏右，脚底对齐）
+    // 角色（按当前位置画；可点）
     var 角色 = 数据.找角色(角色键);
     if (角色) {
-      var 帧 = 角色.帧[动作序号] || 角色.帧[0];
+      var 显示序号 = 动作序号;
+      // 临时笑帧优先
+      if (笑帧 && 笑帧.角色键 === 角色键 && 笑帧.剩余毫秒 > 0) {
+        显示序号 = 笑帧.帧序号;
+      }
+      var 帧 = 角色.帧[显示序号] || 角色.帧[0];
       html +=
-        '<img class="像素角色" src="' + 数据.角色帧路径(角色键, 动作序号) + '"' +
+        '<img class="像素角色" id="像素角色" src="' + 数据.角色帧路径(角色键, 显示序号) + '"' +
         ' alt="' + 角色.名 + ' · ' + 帧.名 + '"' +
-        ' style="left:470px;top:420px" />';
+        ' title="点我一下" ' +
+        ' style="left:' + 位置.x + 'px;top:' + 位置.y + 'px" />';
     }
 
     html += '</div>';
 
-    // 配色 / 墙纸 / 角色 / 动作 切换
+    // 控制条：配色 / 墙纸 / 角色 / 动作
     html += '<div class="像素控制">' +
       '<label class="像素控制项">配色 ' +
       '<select id="像素小窝配色">' + 配色选项(数据, 配色键) + '</select></label>' +
@@ -101,9 +135,20 @@
       '<select id="像素小窝动作">' + 动作选项(数据, 角色键, 动作序号) + '</select></label>' +
       '</div>';
 
+    // 移动控制（屏幕按键，手机也能用）
+    html += '<div class="像素移动条">' +
+      '<span class="像素移动注">方向键 / WASD 可以走</span>' +
+      '<span class="像素方向键组">' +
+      '<button type="button" class="像素方向键" id="键上" aria-label="上">↑</button>' +
+      '<button type="button" class="像素方向键" id="键左" aria-label="左">←</button>' +
+      '<button type="button" class="像素方向键" id="键右" aria-label="右">→</button>' +
+      '<button type="button" class="像素方向键" id="键下" aria-label="下">↓</button>' +
+      '</span>' +
+      '</div>';
+
     区.innerHTML = html;
 
-    // 重新绑定选择器
+    // 绑定选择器
     var 配色新 = 取元素("像素小窝配色");
     var 墙纸新 = 取元素("像素小窝墙纸");
     var 角色新 = 取元素("像素小窝角色");
@@ -112,7 +157,117 @@
     if (墙纸新) 墙纸新.addEventListener("change", 渲染2D小窝);
     if (角色新) 角色新.addEventListener("change", 渲染2D小窝);
     if (动作新) 动作新.addEventListener("change", 渲染2D小窝);
+
+    // 绑定屏幕方向键
+    绑定方向键();
+
+    // 绑定「点角色会笑」
+    绑定点击角色(数据, 角色键);
+
+    // 键盘监听（只挂一次）
+    挂键盘();
   }
+
+  // ---------- 移动 ----------
+
+  function 移动(dx, dy) {
+    位置.x += dx;
+    位置.y += dy;
+    var p = 夹位置(位置.x, 位置.y);
+    位置.x = p.x;
+    位置.y = p.y;
+    // 只更新角色位置，不重绘整间屋子（避免闪烁）
+    var 图 = 取元素("像素角色");
+    if (图) {
+      图.style.left = 位置.x + "px";
+      图.style.top = 位置.y + "px";
+    }
+  }
+
+  function 绑定方向键() {
+    var 映射 = [
+      ["键上", 0, -步长],
+      ["键下", 0, 步长],
+      ["键左", -步长, 0],
+      ["键右", 步长, 0]
+    ];
+    for (var i = 0; i < 映射.length; i++) {
+      var 按钮 = 取元素(映射[i][0]);
+      if (!按钮) continue;
+      (function (b, dx, dy) {
+        b.addEventListener("click", function () { 移动(dx, dy); });
+      })(按钮, 映射[i][1], 映射[i][2]);
+    }
+  }
+
+  // 键盘方向键 / WASD（只在 2D 小窝区可见时生效）
+  function 挂键盘() {
+    if (按键监听已挂) return;
+    按键监听已挂 = true;
+    document.addEventListener("keydown", function (事件) {
+      // 别干扰输入框/下拉框
+      var t = 事件.target;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" ||
+                t.tagName === "SELECT")) return;
+      // 只有 2D 小窝区在页面里才响应
+      if (!取元素("像素小窝区")) return;
+
+      var 键 = 事件.key;
+      var dx = 0, dy = 0;
+      if (键 === "ArrowUp" || 键 === "w" || 键 === "W") dy = -步长;
+      else if (键 === "ArrowDown" || 键 === "s" || 键 === "S") dy = 步长;
+      else if (键 === "ArrowLeft" || 键 === "a" || 键 === "A") dx = -步长;
+      else if (键 === "ArrowRight" || 键 === "d" || 键 === "D") dx = 步长;
+      else return;
+
+      事件.preventDefault();
+      移动(dx, dy);
+    });
+  }
+
+  // ---------- 点击笑 ----------
+
+  // 找某个角色的「笑」帧：优先找名字带「笑」的帧
+  function 找笑帧(数据, 角色键) {
+    var r = 数据.找角色(角色键);
+    if (!r) return -1;
+    for (var i = 0; i < r.帧.length; i++) {
+      if (r.帧[i].名.indexOf("笑") !== -1) return i;
+    }
+    return 0;
+  }
+
+  function 绑定点击角色(数据, 角色键) {
+    var 图 = 取元素("像素角色");
+    if (!图) return;
+    图.style.pointerEvents = "auto";   // 角色需要可点
+    图.style.cursor = "pointer";
+    图.addEventListener("click", function () {
+      var 帧号 = 找笑帧(数据, 角色键);
+      if (帧号 < 0) return;
+      笑帧 = { 角色键: 角色键, 帧序号: 帧号, 剩余毫秒: 1200 };
+      显示表情(角色键, 帧号, 数据);
+      // 1.2 秒后恢复原来的动作
+      if (window.笑帧定时器) clearTimeout(window.笑帧定时器);
+      window.笑帧定时器 = setTimeout(function () {
+        笑帧 = null;
+        渲染2D小窝();
+      }, 1200);
+    });
+  }
+
+  // 只切换角色图片（不重绘整屋，避免闪）
+  function 显示表情(角色键, 帧号, 数据) {
+    var 图 = 取元素("像素角色");
+    if (!图) return;
+    图.src = 数据.角色帧路径(角色键, 帧号);
+    var r = 数据.找角色(角色键);
+    if (r && r.帧[帧号]) {
+      图.alt = r.名 + " · " + r.帧[帧号].名;
+    }
+  }
+
+  // ---------- 选项生成 ----------
 
   function 配色选项(数据, 选中) {
     var html = "";
@@ -157,7 +312,9 @@
   }
 
   window.像素小窝反馈 = {
-    渲染2D小窝: 渲染2D小窝
+    渲染2D小窝: 渲染2D小窝,
+    移动: 移动,
+    夹位置: 夹位置
   };
 
   function 初始化() {
