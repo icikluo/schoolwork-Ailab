@@ -1158,3 +1158,68 @@ button {
   .养成胶囊 { bottom: 12px; padding: 6px 14px; gap: 4px; }
   .任务板 { bottom: 58px; }
 }
+
+/* ============ v2.0 商业化：会员卡与开通弹窗 ============ */
+
+.会员卡 {
+  margin-top: 12px;
+  padding: 10px;
+  border: 1px solid var(--绿-边);
+  border-radius: 10px;
+  background: var(--绿-浅);
+  font-size: 12px;
+}
+.会员卡标题 { font-weight: 600; color: var(--绿-深); margin-bottom: 6px; }
+.会员状态 { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+.会员徽章 {
+  display: inline-block; padding: 1px 6px; border-radius: 99px;
+  font-size: 11px; background: var(--绿-主); color: #fff;
+}
+.会员状态.未开通 .会员徽章 { background: var(--边框-深); color: var(--文字); }
+.会员到期, .会员提示 { color: var(--文字-淡); font-size: 11px; }
+.会员说明 { color: var(--文字-淡); font-size: 11px; margin: 4px 0 6px; line-height: 1.5; }
+.会员开通按钮, .会员确认激活按钮, .会员手动按钮 {
+  padding: 5px 10px; border: none; border-radius: 6px;
+  background: var(--绿-主); color: #fff; cursor: pointer; font-size: 12px;
+}
+.会员开通按钮:hover, .会员确认激活按钮:hover, .会员手动按钮:hover { background: var(--绿-深); }
+.会员取消按钮, .会员关闭按钮 {
+  padding: 5px 10px; border: 1px solid var(--边框-深); border-radius: 6px;
+  background: var(--卡白); color: var(--文字); cursor: pointer; font-size: 12px;
+}
+.会员手动区 { display: flex; gap: 4px; margin-top: 6px; }
+.会员手动输入 {
+  flex: 1; min-width: 0; padding: 4px 6px; font-size: 11px;
+  border: 1px solid var(--边框-深); border-radius: 6px;
+}
+
+.会员弹窗 {
+  position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45);
+  display: flex; align-items: center; justify-content: center; z-index: 9999;
+}
+.会员弹窗[hidden] { display: none; }
+.会员弹窗内容 {
+  width: min(420px, 92vw); max-height: 86vh; overflow: auto;
+  background: var(--卡白); border-radius: 14px; padding: 18px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.25);
+}
+.会员弹窗标题 { margin: 0 0 8px; color: var(--绿-深); font-size: 18px; }
+.会员弹窗说明 { margin: 0 0 12px; color: var(--文字-淡); font-size: 12px; line-height: 1.6; }
+.会员方案 {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px; border: 1px solid var(--边框); border-radius: 10px; margin-bottom: 8px;
+}
+.方案名 { font-weight: 600; }
+.方案价 { color: var(--红); font-weight: 700; }
+.方案天数 { color: var(--文字-淡); font-size: 12px; margin-left: auto; }
+.方案选按钮 {
+  padding: 4px 10px; border: none; border-radius: 6px;
+  background: var(--绿-主); color: #fff; cursor: pointer; font-size: 12px;
+}
+.会员激活成功 { border-top: 1px dashed var(--边框-深); padding-top: 10px; margin-top: 10px; }
+.激活码提示 { color: var(--文字-淡); font-size: 12px; margin: 4px 0; }
+.激活码输入框 {
+  width: 100%; padding: 6px 8px; font-size: 12px; letter-spacing: 1px;
+  border: 1px solid var(--边框-深); border-radius: 6px; margin-bottom: 8px;
+}
+.会员警示 { color: var(--红); font-size: 11px; margin-top: 8px; }

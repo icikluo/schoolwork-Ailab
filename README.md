@@ -99,7 +99,7 @@ git clone git@github.com:icikluo/schoolwork-Ailab.git
 
 在 `自选作品/` 目录下运行。**需要 Python 3.8+，无需安装任何第三方包。**
 
-> ⚠️ **Windows 终端先设 UTF-8**，否则十一项会全部报 `UnicodeEncodeError`（终端默认 GBK 编不出 `✓`）。
+> ⚠️ **Windows 终端先设 UTF-8**，否则十二项会全部报 `UnicodeEncodeError`（终端默认 GBK 编不出 `✓`）。
 > PowerShell：`$env:PYTHONUTF8='1'; $env:PYTHONIOENCODING='utf-8'` ｜ cmd：`set PYTHONUTF8=1`
 
 ```bash
@@ -117,7 +117,7 @@ python 测试/检查商店接入.py   # 22 项：规则层是否真接进 UI（�
 python 测试/基准商店.py --方案 a   # 459 条穷举对拍
 ```
 
-**十一项全绿 = 数据、公式、页面契约、养成规则、商店接入、范围边界都正常。**
+**十二项全绿 = 数据、公式、页面契约、养成规则、商店接入、范围边界都正常。**
 数字别背（项数会随改动变化），看每项是否输出「通过」。
 
 ---
