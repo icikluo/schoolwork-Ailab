@@ -1249,3 +1249,45 @@ button {
 可视化锁 { }
 .可视化锁文 { margin: 0 0 4px; font-weight: 500; }
 .可视化锁说明 { margin: 0 0 8px; font-size: 12px; color: var(--文字-淡); }
+/* ============ v2.0 2D 像素小窝（会员专属）============ */
+
+.像素小窝区 { }
+.像素房间 {
+  position: relative;
+  width: 960px; height: 768px;
+  max-width: 100%;
+  margin: 0 auto;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--纸底);
+  box-shadow: 0 8px 24px rgba(39, 80, 10, 0.12);
+}
+.像素房间背景 {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  object-fit: cover;
+  image-rendering: pixelated;
+}
+.像素家具 {
+  position: absolute;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+/* 房间自适应：窄屏用容器缩放，不改变布局 */
+.像素房间 { zoom: 1; }
+@media (max-width: 1000px) {
+  .像素房间 { width: 100%; height: auto; aspect-ratio: 960 / 768; }
+  .像素家具 { transform-origin: top left; }
+}
+.像素控制 {
+  display: flex; gap: 12px; justify-content: center;
+  margin: 12px 0 0; flex-wrap: wrap;
+}
+.像素控制项 { font-size: 12px; color: var(--文字-淡); display: inline-flex; align-items: center; gap: 6px; }
+.像素控制项 select {
+  border: 1px solid var(--边框-深); border-radius: 6px;
+  padding: 4px 8px; font-size: 12px; background: var(--卡白); color: var(--文字);
+}
+.像素锁 { text-align: center; padding: 28px 12px; }
+.像素锁文 { margin: 0 0 4px; font-weight: 500; }
+.像素锁说明 { margin: 0 0 10px; font-size: 12px; color: var(--文字-淡); }
