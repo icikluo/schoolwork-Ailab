@@ -37,10 +37,12 @@ for 符号 in ["window.像素小窝数据", "配色", "家具种类", "装饰种
 检查("数据层不做网络请求（无 fetch）", "fetch(" in 数据源, False)
 
 print()
-print("2. 素材文件是否齐全（v2.0：换成卧室主题素材）")
+print("2. 素材文件是否齐全（v2.0：新房 30 件单品）")
 素材 = 根 / "数据" / "像素小窝"
 检查("素材目录存在", 素材.exists(), True)
-检查("卧室目录存在（4 套主题）", (素材 / "卧室").exists(), True)
+检查("新房目录存在", (素材 / "新房").exists(), True)
+检查("新房/单品 目录存在", (素材 / "新房" / "单品").exists(), True)
+检查("新房/绿发女孩 目录存在", (素材 / "新房" / "绿发女孩").exists(), True)
 检查("背景目录存在", (素材 / "背景_backgrounds").exists(), True)
 检查("装饰目录存在", (素材 / "装饰_decorations").exists(), True)
 
@@ -49,32 +51,35 @@ print("2. 素材文件是否齐全（v2.0：换成卧室主题素材）")
 检查("背景 PNG 数量 = 35", len(背景), 35)
 检查("装饰 PNG 数量 = 80（16 种 × 5 配色）", len(装饰), 80)
 
-# 卧室 4 套主题
-主题们 = ["奶油原木卧室", "薄荷清新卧室", "蜜桃粉卧室", "海盐蓝卧室"]
-检查("4 套卧室主题目录都在", all((素材 / "卧室" / t).exists() for t in 主题们), True)
-卧室文件 = list((素材 / "卧室").rglob("*.png"))
-检查("卧室 PNG 总数 = 40（4 套 × 10 件）", len(卧室文件), 40)
+# 新房 30 件单品
+单品 = list((素材 / "新房" / "单品").glob("*.png"))
+检查("单品 PNG 数量 = 30", len(单品), 30)
+检查("单品种类多样（含 bed / bookshelf / wardrobe / rug）",
+     all(any(k in p.name for p in 单品) for k in ["床_bed", "书架", "衣柜", "地毯"]), True)
 
 # 抽验具体路径（与 卧室家具路径 的拼接规则一致）
-检查("奶油原木卧室 床 存在", (素材 / "卧室" / "奶油原木卧室" / "奶油原木卧室_床_bed.png").exists(), True)
-检查("海盐蓝卧室 书架 存在", (素材 / "卧室" / "海盐蓝卧室" / "海盐蓝卧室_书架_bookshelf.png").exists(), True)
+检查("床_bed 存在", (素材 / "新房" / "单品" / "床_bed.png").exists(), True)
+检查("衣柜（补全版）_wardrobe 存在", (素材 / "新房" / "单品" / "衣柜（补全版）_wardrobe.png").exists(), True)
 检查("背景 caramel/plain 存在", (素材 / "背景_backgrounds" / "room_caramel_plain.png").exists(), True)
 检查("装饰 caramel 星星存在", (素材 / "装饰_decorations" / "caramel_star.png").exists(), True)
 
 print()
-print("3. 4 套卧室 × 10 种家具 是否都有文件")
-卧室家具键 = ["bed", "nightstand", "wardrobe", "desk", "bookshelf",
-           "vanity", "rug", "window", "lamp", "plant"]
-卧室中文 = {"bed": "床", "nightstand": "床头柜与台灯", "wardrobe": "衣柜",
-          "desk": "书桌与椅子", "bookshelf": "书架", "vanity": "梳妆台与镜子",
-          "rug": "地毯", "window": "窗帘与窗", "lamp": "落地灯", "plant": "盆栽"}
-缺失 = []
-for t in 主题们:
-    for k in 卧室家具键:
-        p = 素材 / "卧室" / t / f"{t}_{卧室中文[k]}_{k}.png"
-        if not p.exists():
-            缺失.append(f"{t} · {k}")
-检查("4 主题 × 10 家具 全部存在（缺失 0）", len(缺失), 0)
+print("3. 30 件单品 是否都有文件")
+
+# 30 件单品的完整文件名（= 数据层里的 键）
+三十件 = ["床_bed", "床头柜（空台面）_nightstand", "床头柜台灯_table_lamp_left",
+        "衣柜（补全版）_wardrobe", "书架（补全版）_bookshelf", "书桌（空桌面）_desk",
+        "书桌台灯_table_lamp_right", "木椅_chair", "竖排书组_books_stack",
+        "大圆地毯（完整无遮挡）_round_rug", "小方地垫_small_rug", "大盆栽_big_plant",
+        "小盆栽_small_potted_plant", "窗帘窗A_window_left", "窗帘窗B_window_right",
+        "左搁板组（相框+书+盆栽）_shelf_left", "右搁板组（绿植摆件）_shelf_right",
+        "木质挂钟_wall_clock", "挂画·左1_frame_left_1", "挂画·左2_frame_left_2",
+        "挂画·右1_frame_right_1", "挂画·右2_frame_right_2", "挂画·顶2_frame_top_2",
+        "挂绳小画·左_frame_hang_left", "挂绳小画·顶1_frame_top_1",
+        "书架顶挂画_frame_shelf_top", "黄色星星墙贴_star_sticker",
+        "暖光串灯_fairy_lights", "三角彩旗串_bunting_flags"]
+缺失 = [k for k in 三十件 if not (素材 / "新房" / "单品" / f"{k}.png").exists()]
+检查("30 件单品 全部存在（缺失 0）", len(缺失), 0)
 if 缺失:
     print("    缺失:", 缺失[:10])
 
@@ -86,19 +91,17 @@ print("4. 视图层的会员门槛")
 检查("视图层不引第三方库", any(x in 反馈源 for x in ["chart.js", "echarts", "jquery"]), False)
 
 print()
-print("4b. 人物素材（双人人物素材包）")
-角色目录 = 素材 / "角色"
-检查("角色目录存在", 角色目录.exists(), True)
-检查("棕发背带裤目录存在", (角色目录 / "棕发背带裤").exists(), True)
-检查("绿发绿裙女孩目录存在", (角色目录 / "绿发绿裙女孩").exists(), True)
-棕 = list((角色目录 / "棕发背带裤").glob("*.png"))
-绿 = list((角色目录 / "绿发绿裙女孩").glob("*.png"))
-检查("棕发背带裤 PNG 数量 = 11（10 帧 + 1 sprite）", len(棕), 11)
-检查("绿发绿裙女孩 PNG 数量 = 11（10 帧 + 1 sprite）", len(绿), 11)
-检查("棕发 01_站立微笑 存在", (角色目录 / "棕发背带裤" / "01_站立微笑.png").exists(), True)
-检查("绿发 10_坐姿 存在", (角色目录 / "绿发绿裙女孩" / "10_坐姿.png").exists(), True)
-检查("棕发 横排 sprite 存在", (角色目录 / "棕发背带裤" / "横排10帧整张sprite.png").exists(), True)
-检查("绿发 横排 sprite 存在", (角色目录 / "绿发绿裙女孩" / "横排10帧整张sprite.png").exists(), True)
+print("4b. 人物素材（v2.0：新绿发女孩 10 帧，含走路三帧）")
+角色目录 = 素材 / "新房" / "绿发女孩"
+检查("绿发女孩目录存在", 角色目录.exists(), True)
+新绿 = list(角色目录.glob("*.png"))
+检查("绿发女孩 PNG 数量 = 11（10 帧 + 1 sprite）", len(新绿), 11)
+检查("站立_f01 存在", (角色目录 / "站立_f01.png").exists(), True)
+检查("坐姿_f10 存在", (角色目录 / "坐姿_f10.png").exists(), True)
+检查("走路1_f07 存在", (角色目录 / "走路1_f07.png").exists(), True)
+检查("走路2_f08 存在", (角色目录 / "走路2_f08.png").exists(), True)
+检查("走路3_f09 存在", (角色目录 / "走路3_f09.png").exists(), True)
+检查("横排 sprite 存在", (角色目录 / "横排10帧整张sprite.png").exists(), True)
 
 # 数据层里有没有角色
 检查("像素小窝数据.js 含 角色", "var 角色 = [" in 数据源, True)
@@ -137,28 +140,33 @@ print("4e. 点击角色会笑")
 print()
 print("4g. 角色尺寸（放大到 150 宽）")
 检查("视图层 角色宽 = 150", "var 角色宽 = 150;" in 反馈源, True)
-检查("视图层 角色高 = 203", "var 角色高 = 203;" in 反馈源, True)
+检查("视图层 角色高 = 223（318×472 比例）", "var 角色高 = 223;" in 反馈源, True)
 样式源 = (根 / "样式.css").read_text(encoding="utf-8")
 检查("样式 .像素角色 宽度 = 150px", "width: 150px" in 样式源, True)
 检查("角色初始位置已避开家具（x=200）", "var 位置 = { x: 200" in 反馈源, True)
 
 print()
-print("4f. 卧室主题（v2.0：4 套主题替换旧家具）")
+print("4f. 新房主题（v2.0：30 件单品 + 1 套房间）")
 检查("数据层含 卧室主题", "var 卧室主题 = [" in 数据源, True)
 检查("数据层含 卧室家具路径", "function 卧室家具路径" in 数据源, True)
 检查("数据层含 找主题", "function 找主题" in 数据源, True)
-检查("数据层 家具种类 已换成卧室 10 件（含 bed）", '键: "bed"' in 数据源, True)
-检查("数据层 家具种类 含 nightstand / wardrobe / vanity",
-     all(k in 数据源 for k in ['"nightstand"', '"wardrobe"', '"vanity"']), True)
-检查("默认摆位 含 bed / wardrobe / vanity / nightstand",
-     all(k in 数据源 for k in ['"bed"', '"wardrobe"', '"vanity"', '"nightstand"']), True)
+检查("数据层含 显示缩放（0.30）", "var 显示缩放 = 0.30" in 数据源, True)
+检查("数据层 家具种类 含 30 件单品（床_bed / 衣柜 / 书架）",
+     all(k in 数据源 for k in ['"床_bed"', '"衣柜（补全版）_wardrobe"', '"书架（补全版）_bookshelf"']), True)
+检查("数据层 家具种类 含地毯 / 挂画 / 串灯",
+     all(k in 数据源 for k in ['地毯', '挂画', '串灯']), True)
+检查("默认摆位 含 床_bed / 衣柜 / 书架 / 地毯",
+     all(k in 数据源 for k in ['"床_bed"', '"衣柜（补全版）_wardrobe"', '"书架（补全版）_bookshelf"', '"大圆地毯（完整无遮挡）_round_rug"']), True)
 检查("视图层用 卧室家具路径", "卧室家具路径" in 反馈源, True)
 检查("视图层有 主题 下拉", "像素小窝主题" in 反馈源, True)
 检查("视图层有 主题选项", "function 主题选项" in 反馈源, True)
-检查("4 套卧室主题在数据层（奶油原木/薄荷清新/蜜桃粉/海盐蓝）",
-     all(t in 数据源 for t in ["奶油原木卧室", "薄荷清新卧室", "蜜桃粉卧室", "海盐蓝卧室"]), True)
+检查("新房主题在数据层（奶油小窝）", "奶油小窝" in 数据源, True)
 检查("旧家具键已从数据层移除（book_stack/cat/chair）",
      all(k not in 数据源 for k in ['"book_stack"', '"cat"', '"chair"']), True)
+检查("角色只剩绿发（不再有棕发）", '"brown"' not in 数据源, True)
+检查("新房角色帧含走路三帧（走路1/走路2/走路3）",
+     all(k in 数据源 for k in ["走路1_f07", "走路2_f08", "走路3_f09"]), True)
+检查("角色 键 = green", '"green"' in 数据源, True)
 
 print()
 print("5. 养成.html 的接入点")
