@@ -77,6 +77,9 @@
     var 配色键 = (配色 && 配色.value) || "caramel";
     var 墙纸 = 取元素("像素小窝墙纸");
     var 墙纸键 = (墙纸 && 墙纸.value) || "plain";
+    var 主题选 = 取元素("像素小窝主题");
+    var 主题键 = (主题选 && 主题选.value) || 数据.卧室主题[0].键;
+    if (!数据.找主题(主题键)) 主题键 = 数据.卧室主题[0].键;
     var 角色选 = 取元素("像素小窝角色");
     var 角色键 = (角色选 && 角色选.value) || "brown";
     var 动作选 = 取元素("像素小窝动作");
@@ -94,13 +97,13 @@
       '<div class="像素房间" id="像素房间">' +
       '<img class="像素房间背景" src="' + 背景 + '" alt="像素小窝背景" />';
 
-    // 家具叠在背景上
+    // 卧室家具叠在背景上（v2.0：换成 4 套卧室主题）
     for (var i = 0; i < 摆位.length; i++) {
       var 件 = 摆位[i];
       var 种类 = 数据.找家具(件.键);
       if (!种类) continue;
       html +=
-        '<img class="像素家具" src="' + 数据.家具路径(配色键, 件.键) + '"' +
+        '<img class="像素家具" src="' + 数据.卧室家具路径(主题键, 件.键) + '"' +
         ' alt="' + 种类.名 + '"' +
         ' style="left:' + 件.x + 'px;top:' + 件.y + 'px" />';
     }
@@ -123,8 +126,10 @@
 
     html += '</div>';
 
-    // 控制条：配色 / 墙纸 / 角色 / 动作
+    // 控制条：卧室主题 / 配色 / 墙纸 / 角色 / 动作
     html += '<div class="像素控制">' +
+      '<label class="像素控制项">卧室 ' +
+      '<select id="像素小窝主题">' + 主题选项(数据, 主题键) + '</select></label>' +
       '<label class="像素控制项">配色 ' +
       '<select id="像素小窝配色">' + 配色选项(数据, 配色键) + '</select></label>' +
       '<label class="像素控制项">墙纸 ' +
@@ -149,10 +154,12 @@
     区.innerHTML = html;
 
     // 绑定选择器
+    var 主题新 = 取元素("像素小窝主题");
     var 配色新 = 取元素("像素小窝配色");
     var 墙纸新 = 取元素("像素小窝墙纸");
     var 角色新 = 取元素("像素小窝角色");
     var 动作新 = 取元素("像素小窝动作");
+    if (主题新) 主题新.addEventListener("change", 渲染2D小窝);
     if (配色新) 配色新.addEventListener("change", 渲染2D小窝);
     if (墙纸新) 墙纸新.addEventListener("change", 渲染2D小窝);
     if (角色新) 角色新.addEventListener("change", 渲染2D小窝);
@@ -268,6 +275,16 @@
   }
 
   // ---------- 选项生成 ----------
+
+  function 主题选项(数据, 选中) {
+    var html = "";
+    for (var i = 0; i < 数据.卧室主题.length; i++) {
+      var t = 数据.卧室主题[i];
+      html += '<option value="' + t.键 + '"' + (t.键 === 选中 ? " selected" : "") + '>' +
+        t.名 + '</option>';
+    }
+    return html;
+  }
 
   function 配色选项(数据, 选中) {
     var html = "";
