@@ -226,6 +226,56 @@ def 点在内(x, y):
 检查("视图层夹位置调用 数据.夹到行走区（键盘也限黄区内）", "数据.夹到行走区" in 反馈源, True)
 检查("数据层纯函数含 点在多边形内 / 夹到行走区 / 规划路径",
      all(f"function {k}" in 数据源 for k in ["点在多边形内", "夹到行走区", "规划路径"]), True)
+
+print()
+print("4i. 点床 / 点凳子可以坐上去（走过去 → 落座 → 移动时自动起身）")
+
+
+def 点在区域(x, y, pts):
+    内 = False
+    j = len(pts) - 1
+    for i in range(len(pts)):
+        xi, yi = pts[i]
+        xj, yj = pts[j]
+        if (yi > y) != (yj > y):
+            if x < xi + (y - yi) * (xj - xi) / (yj - yi):
+                内 = not 内
+        j = i
+    return 内
+
+
+def 取家具块(键):
+    m = re.search(r'\{\s*键: "' + 键 + r'",.*?\n    \}', 数据源, re.S)
+    return m.group(0) if m else ""
+
+
+床块 = 取家具块("bed")
+椅块 = 取家具块("stool")
+检查("数据层定义了床(bed)与凳子(stool)两个可坐家具", bool(床块) and bool(椅块), True)
+床区域 = [(int(a), int(b)) for a, b in re.findall(r"\[(\d+),\s*(\d+)\]", 床块)]
+椅区域 = [(int(a), int(b)) for a, b in re.findall(r"\[(\d+),\s*(\d+)\]", 椅块)]
+床下 = re.search(r"上下床位: \{ x: (\d+), y: (\d+) \}", 床块)
+椅下 = re.search(r"上下床位: \{ x: (\d+), y: (\d+) \}", 椅块)
+床上坐 = re.search(r"坐下位置: \{ x: (\d+), y: (\d+) \}", 床块)
+椅上坐 = re.search(r"坐下位置: \{ x: (\d+), y: (\d+) \}", 椅块)
+检查("床区域/凳子区域命中多边形有效（>=6 顶点）", len(床区域) >= 6 and len(椅区域) >= 6, True)
+检查("点床中心命中床、不命中凳子",
+     点在区域(200, 380, 床区域) and not 点在区域(200, 380, 椅区域), True)
+检查("点凳子椅面命中凳子、不命中床",
+     点在区域(750, 405, 椅区域) and not 点在区域(750, 405, 床区域), True)
+检查("床上下脚点在可行走地面内", bool(床下) and 点在内(int(床下.group(1)), int(床下.group(2))), True)
+检查("凳子上下脚点在可行走地面内", bool(椅下) and 点在内(int(椅下.group(1)), int(椅下.group(2))), True)
+检查("两个坐下位置都比地面上下点高（真坐在家具上，不是站地上）",
+     bool(床上坐) and bool(椅上坐) and int(床上坐.group(2)) < int(床下.group(2)) - 100 and int(椅上坐.group(2)) < int(椅下.group(2)) - 100, True)
+检查("数据层含 找可坐家具 / 找可坐家具按键",
+     "function 找可坐家具(" in 数据源 and "function 找可坐家具按键(" in 数据源, True)
+检查("视图层点击地面优先判 找可坐家具（点床/凳子走 去坐家具）",
+     "数据.找可坐家具(lx, ly)" in 反馈源 and "去坐家具(家.键)" in 反馈源, True)
+检查("视图层有 去坐家具 / 落座 / 起身落地 三个函数",
+     all(f"function {k}" in 反馈源 for k in ["去坐家具", "落座", "起身落地"]), True)
+检查("落座后使用 坐姿 帧（找动作('sit')）", '数据.找动作("sit")' in 反馈源, True)
+检查("键盘/短走移动前会自动 起身落地（坐着也能随时走开）",
+     "if (坐着的家具) 起身落地();" in 反馈源, True)
 检查("角色初始位置站在大圆地毯上（x=416, y=316）", "var 位置 = { x: 416, y: 316 }" in 反馈源, True)
 检查("默认摆位返回空数组（家具内置在整屋房间背景图中，不再叠加单品）", "function 默认摆位() {\n    return [];" in 数据源, True)
 
