@@ -1,14 +1,15 @@
 /* 食谱搭配 —— 2D 像素小窝 · 视图层（v2.0 会员专属）
  *
- * 把 像素小窝数据.js 里的素材拼成一间 2D 像素房间：
- *   · 背景 = room_<配色>_<墙纸>.png（960×768，8 倍像素）
- *   · 家具按坐标绝对定位叠在背景上
- *   · 角色：可在房间里走动（方向键 / WASD / 屏幕方向键），**点一下会笑**
- *   · 会员专属：非会员看到「开通会员解锁 2D 小窝」的提示
+ * 整屋像素背景 + 可动角色（绿发女孩）：
+ *   · 走路连贯：按住方向键 / WASD / 屏幕方向键，或点一下地面走过去；按 dt 平滑位移，
+ *     循环播放「走路动画」帧序列，停下回到当前动作，顶到可行走边界自动停下/贴边滑动。
+ *   · 只在黄色区域走：脚底落点限制在数据层 行走区域 多边形内（不踩床、墙、衣柜、书桌或盆栽）；
+ *     点地面时用 规划路径 绕开床脚凹角。
+ *   · 挥手连贯：动作下拉里「挥手」是往返循环动画，不是定格某一帧。
+ *   · 点一下人物：交替触发「挥手回应 / 微笑回应」动画并说一句短台词，播完回当前动作。
+ *   · 键盘只在 2D 面板可见时响应；切回 3D 不抢方向键、不后台偷走。
  *
- * 素材全部是 PNG，用 <img src> 加载（file:// 下可用，不用 fetch）。
- * 图片统一 image-rendering: pixelated（保持硬边像素风）。
- *
+ * 素材全部是本地 PNG（<img src>，file:// 可用，无 fetch、无第三方库）。
  * 对外暴露：window.像素小窝反馈
  */
 
@@ -16,28 +17,64 @@
   "use strict";
 
   var 房间宽 = 960;
-  var 房间高 = 596;      // v2.0：按 p2 背景（1536×954）比例，960×596（×0.625）
-  var 角色宽 = 150;      // 放大：96 → 150（约 1.56 倍）
-  var 角色高 = 223;      // 150 宽按 318×472 的比例（新绿发女孩帧）；实际按图片比例渲染
-  var 步长 = 24;          // 每按一次方向键移动的像素
+  var 房间高 = 596;      // 房间逻辑尺寸（1536×954 整屋背景 ×0.625）
+  var 角色宽 = 150;      // 放大后角色显示宽
+  var 角色高 = 223;      // 150 宽按 318×472 比例换算的高度
+  var 脚底偏移Y = 218;   // 帧图脚底在 462/472 高度处 → 距角色 top 约 218px
+  var 行走速度 = 185;    // 移动速度（像素 / 秒），乘 dt 推进，高刷屏速度一致
+  var 点按最短走秒 = 0.24; // 轻点一下屏幕方向键也连贯走一小步，不瞬移
+  var 到达阈值 = 3;      // 距途经点小于该距离视为到达（逻辑像素）
 
-  // 角色位置（模块级状态，切配色/换角色时不丢）
-  // v2.0：整屋背景图里的大圆地毯中心（房间 960×596，角色 150×223，脚底落在地毯上）
+  // 模块级状态：切换配色/主题或 3D↔2D 重绘时不丢位置与当前动作
   var 位置 = { x: 416, y: 316 };
-  // 点击笑：临时表情帧（毫秒为单位，0 = 没有临时表情）
-  var 笑帧 = null;        // { 角色键, 帧序号, 剩余毫秒 }
+  var 当前角色键 = "green";
+  var 当前动作键 = "stand";   // stand / wave / smile / sit（数据层 动作列表 的完整动作）
+  var 当前帧序号 = -1;
+  var 朝向 = 1;               // 1 正面朝右，-1 朝左（走路时水平翻转）
+
+  // 走路动画状态
+  var 正在走 = false;
+  var 走路计时 = 0;
+  var 走路步 = 0;
+  // 待机/下拉动作循环状态
+  var 循环计时 = 0;
+  var 循环步 = 0;
+
+  // 输入状态（按住即连续移动，松开即停）
+  var 按键集合 = { 上: false, 下: false, 左: false, 右: false };
+  var 屏幕按键 = { 上: false, 下: false, 左: false, 右: false };
+  var 屏幕按下时刻 = { 上: 0, 下: 0, 左: 0, 右: 0 };
+  var 短走矢量 = null;        // { x, y, 剩余秒 } 轻点方向键的一小段连贯走
+  var 路径队列 = [];          // [{x, y}, ...] 点地面寻路后的途经点（左上角逻辑坐标）
+
+  // 点人物回应状态
+  var 回应 = null;            // { 类型, 配置, 步, 计时 }
+  var 下次挥手 = true;        // 交替回应：先挥手、再微笑、再挥手……
+  var 台词序号 = { wave: 0, smile: 0 };
+
+  // 主循环与监听句柄
+  var 帧循环句柄 = null;
+  var 上次时间戳 = 0;
   var 按键监听已挂 = false;
+  var 预载列表 = [];
 
   function 取元素(id) {
     return document.getElementById(id);
   }
 
-  // 会员门槛判断（规则层在 会员.js）
   function 是会员() {
     return !!(window.会员系统 && window.会员系统.是否会员());
   }
 
-  // 把位置夹在房间范围内
+  // 2D 小窝当前是否可见（切回 3D 时返回 false，键盘与循环都不动作）
+  function 面板可见() {
+    var 区 = 取元素("像素小窝区");
+    if (!区) return false;
+    if (区.closest && 区.closest("[hidden]")) return false;
+    return 区.offsetParent !== null;
+  }
+
+  // 把左上角位置限制在黄线框出的可行走地面内（按脚底落点判定）
   function 夹位置(x, y) {
     var 最大X = 房间宽 - 角色宽;
     var 最大Y = 房间高 - 角色高;
@@ -45,20 +82,241 @@
     if (x > 最大X) x = 最大X;
     if (y < 0) y = 0;
     if (y > 最大Y) y = 最大Y;
+    var 数据 = window.像素小窝数据;
+    if (数据 && 数据.夹到行走区) {
+      var 脚 = 数据.夹到行走区(x + 角色宽 / 2, y + 脚底偏移Y);
+      x = 脚.x - 角色宽 / 2;
+      y = 脚.y - 脚底偏移Y;
+    }
     return { x: x, y: y };
   }
 
-  // 渲染整块 2D 小窝区
+  function 同步位置到DOM() {
+    var 图 = 取元素("像素角色");
+    if (!图) return;
+    图.style.left = 位置.x + "px";
+    图.style.top = 位置.y + "px";
+    应用角色变换();
+  }
+
+  function 应用角色变换() {
+    var 图 = 取元素("像素角色");
+    if (!图) return;
+    var 新变换 = 朝向 < 0 ? "scaleX(-1)" : "none";
+    if (图.style.transform !== 新变换) 图.style.transform = 新变换;
+  }
+
+  // 只换角色 <img> 的帧与 alt（不重绘房间、不动 left/top，绝不闪烁）
+  function 设角色帧(数据, 帧序号, 状态名) {
+    var 图 = 取元素("像素角色");
+    if (!图) return;
+    var 地址 = 数据.角色帧路径(当前角色键, 帧序号);
+    if (帧序号 !== 当前帧序号 || 图.getAttribute("src") !== 地址) {
+      图.src = 地址;
+      当前帧序号 = 帧序号;
+    }
+    var r = 数据.找角色(当前角色键);
+    var 帧 = r && r.帧[帧序号];
+    var 名 = 状态名 || (帧 ? 帧.名 : "");
+    var 新alt = (r ? r.名 : "") + (名 ? " · " + 名 : "");
+    if (图.alt !== 新alt) 图.alt = 新alt;
+  }
+
+  function 同步气泡位置() {
+    var 泡 = 取元素("像素角色气泡");
+    if (!泡 || 泡.hidden) return;
+    泡.style.left = (位置.x + 角色宽 / 2) + "px";
+    泡.style.top = (位置.y + 8) + "px";
+  }
+
+  // 预载全部 10 帧：切帧时立即解码显示，不卡白图
+  function 预载角色帧() {
+    if (typeof Image === "undefined" || 预载列表.length) return;
+    var 数据 = window.像素小窝数据;
+    if (!数据) return;
+    var r = 数据.找角色(当前角色键);
+    if (!r) return;
+    for (var i = 0; i < r.帧.length; i++) {
+      var 图 = new Image();
+      图.src = 数据.角色帧路径(当前角色键, i);
+      预载列表.push(图);
+    }
+  }
+
+  // ---------- 主循环（requestAnimationFrame，单一实例） ----------
+
+  function 启动循环() {
+    if (帧循环句柄 !== null || typeof requestAnimationFrame === "undefined") return;
+    上次时间戳 = 0;
+    帧循环句柄 = requestAnimationFrame(主循环帧);
+  }
+
+  function 清空方向输入() {
+    var ks = ["上", "下", "左", "右"];
+    for (var i = 0; i < ks.length; i++) {
+      按键集合[ks[i]] = false;
+      屏幕按键[ks[i]] = false;
+    }
+  }
+
+  function 取消自动走路() {
+    路径队列 = [];
+    短走矢量 = null;
+  }
+
+  function 按方向走(dx, dy, dt秒) {
+    var 长 = Math.sqrt(dx * dx + dy * dy);
+    if (长 <= 1e-6 || dt秒 <= 0) return false;
+    if (dx < -0.05) 朝向 = -1;
+    else if (dx > 0.05) 朝向 = 1;
+    var 旧x = 位置.x, 旧y = 位置.y;
+    移动(dx / 长 * 行走速度 * dt秒, dy / 长 * 行走速度 * dt秒);
+    // 顶着边界完全走不动时不原地踏步
+    return Math.abs(位置.x - 旧x) + Math.abs(位置.y - 旧y) > 0.05;
+  }
+
+  // 沿点地寻路的途经点队列走，一帧内可用预算连续跨过已到达的小途经点，转角不顿挫
+  function 沿路径走(dt秒) {
+    var 剩余预算 = 行走速度 * dt秒;
+    var 走过了 = false;
+    var 保护 = 0;
+    while (剩余预算 > 0 && 路径队列.length && 保护 < 20) {
+      保护++;
+      var 目 = 路径队列[0];
+      var tx = 目.x - 位置.x, ty = 目.y - 位置.y;
+      var 距离 = Math.sqrt(tx * tx + ty * ty);
+      if (距离 <= 到达阈值) {
+        位置.x = 目.x;
+        位置.y = 目.y;
+        同步位置到DOM();
+        路径队列.shift();
+        走过了 = true;
+        continue;
+      }
+      if (tx < -0.5) 朝向 = -1;
+      else if (tx > 0.5) 朝向 = 1;
+      var 步 = Math.min(剩余预算, 距离);
+      位置.x += tx / 距离 * 步;
+      位置.y += ty / 距离 * 步;
+      同步位置到DOM();
+      剩余预算 -= 步;
+      走过了 = true;
+    }
+    return 走过了;
+  }
+
+  function 主循环帧(时间戳) {
+    帧循环句柄 = requestAnimationFrame(主循环帧);
+    var 数据 = window.像素小窝数据;
+    if (!数据 || !面板可见() || !取元素("像素角色")) {
+      上次时间戳 = 时间戳;
+      清空方向输入();
+      取消自动走路();
+      正在走 = false;
+      return;
+    }
+
+    var dt毫秒 = 上次时间戳 ? (时间戳 - 上次时间戳) : 16;
+    上次时间戳 = 时间戳;
+    if (dt毫秒 < 0) dt毫秒 = 0;
+    if (dt毫秒 > 50) dt毫秒 = 50;   // 切后台/卡顿回来不瞬移
+    var dt秒 = dt毫秒 / 1000;
+
+    // 1. 键盘 / 屏幕方向键按住移动（优先级最高）
+    var dx = (按键集合.右 || 屏幕按键.右 ? 1 : 0) - (按键集合.左 || 屏幕按键.左 ? 1 : 0);
+    var dy = (按键集合.下 || 屏幕按键.下 ? 1 : 0) - (按键集合.上 || 屏幕按键.上 ? 1 : 0);
+    var 在走 = false;
+    if (dx !== 0 || dy !== 0) {
+      取消自动走路();
+      if (回应) 结束回应(false);
+      在走 = 按方向走(dx, dy, dt秒);
+    } else if (路径队列.length) {
+      if (回应) 结束回应(false);
+      在走 = 沿路径走(dt秒);
+    } else if (短走矢量 && 短走矢量.剩余秒 > 0) {
+      var 本段秒 = Math.min(dt秒, 短走矢量.剩余秒);
+      短走矢量.剩余秒 -= dt秒;
+      在走 = 按方向走(短走矢量.x, 短走矢量.y, 本段秒);
+      if (短走矢量.剩余秒 <= 0) 短走矢量 = null;
+    }
+
+    // 2. 走路中：循环播放走路帧
+    if (在走) {
+      if (!正在走) {
+        正在走 = true;
+        走路步 = 0;
+        走路计时 = 0;
+      } else {
+        走路计时 += dt毫秒;
+        var 走间 = 数据.走路动画.间隔;
+        while (走路计时 >= 走间) {
+          走路计时 -= 走间;
+          走路步 = (走路步 + 1) % 数据.走路动画.序列.length;
+        }
+      }
+      应用角色变换();
+      设角色帧(数据, 数据.走路动画.序列[走路步], "走路中");
+      return;
+    }
+
+    // 刚从走路停下：立即回待机动作第一帧，不残留走路帧
+    if (正在走) {
+      正在走 = false;
+      走路步 = 0;
+      走路计时 = 0;
+      循环步 = 0;
+      循环计时 = 0;
+    }
+    朝向 = 1;
+    应用角色变换();
+
+    // 3. 点人物的一次性回应动画（微笑或挥手）
+    if (回应) {
+      回应.计时 += dt毫秒;
+      var 间 = 回应.配置.间隔;
+      while (回应 && 回应.计时 >= 间) {
+        回应.计时 -= 间;
+        回应.步 += 1;
+        if (回应.步 >= 回应.配置.序列.length) {
+          结束回应(true);
+          break;
+        }
+      }
+      if (回应) 设角色帧(数据, 回应.配置.序列[回应.步], 回应.配置.名);
+      同步气泡位置();
+      return;
+    }
+
+    // 4. 下拉框当前动作：站立 / 连贯挥手 / 连贯微笑 / 坐姿
+    var 动作 = 数据.找动作(当前动作键);
+    var 序 = 动作.序列;
+    if (序.length > 1) {
+      循环计时 += dt毫秒;
+      while (循环计时 >= 动作.间隔) {
+        循环计时 -= 动作.间隔;
+        循环步 = (循环步 + 1) % 序.length;
+      }
+    } else {
+      循环步 = 0;
+    }
+    设角色帧(数据, 数据.取序列帧(序, 循环步), 动作.名);
+  }
+
+  // ---------- 渲染 ----------
+
   function 渲染2D小窝() {
     var 区 = 取元素("像素小窝区");
     if (!区) return;
 
     // 非会员：锁 + 开通按钮
     if (!是会员()) {
+      清空方向输入();
+      取消自动走路();
+      回应 = null;
       区.innerHTML =
         '<div class="像素锁">' +
         '<p class="像素锁文">🔒 2D 像素小窝是会员专属</p>' +
-        '<p class="像素锁说明">开通会员可拥有的 2D 像素房间（整屋像素场景，绿发女孩可走动、换动作，点一下会笑）。</p>' +
+        '<p class="像素锁说明">开通会员可拥有的 2D 像素房间（整屋像素场景，绿发女孩连贯走路、挥手回应，点一下她会微笑或挥手）。</p>' +
         '<button type="button" class="会员开通按钮" id="像素小窝开通按钮">开通会员</button>' +
         '</div>';
       var 按钮 = 取元素("像素小窝开通按钮");
@@ -72,23 +330,22 @@
       return;
     }
 
-    // 会员：画房间
     var 数据 = window.像素小窝数据;
-    // 整屋背景固定为新房房间图；配色/墙纸下拉已随单品叠加一起停用
-    var 配色键 = "caramel";
-    var 墙纸键 = "plain";
+    if (!数据) return;
+
+    // 重绘前接住旧下拉框的值（旧版数字序号不沿用，统一回落到完整动作）
+    var 旧角色选 = 取元素("像素小窝角色");
+    if (旧角色选 && 数据.找角色(旧角色选.value)) 当前角色键 = 旧角色选.value;
+    if (!数据.找角色(当前角色键)) 当前角色键 = "green";
+    var 旧动作选 = 取元素("像素小窝动作");
+    if (旧动作选 && 旧动作选.value) 当前动作键 = 数据.找动作(旧动作选.value).键;
+    当前动作键 = 数据.找动作(当前动作键).键;
+
     var 主题选 = 取元素("像素小窝主题");
-    var 主题键 = (主题选 && 主题选.value) || 数据.卧室主题[0].键;
-    if (!数据.找主题(主题键)) 主题键 = 数据.卧室主题[0].键;
-    var 角色选 = 取元素("像素小窝角色");
-    var 角色键 = (角色选 && 角色选.value) || "green";
-    var 动作选 = 取元素("像素小窝动作");
-    var 动作序号 = 动作选 ? parseInt(动作选.value, 10) : 0;
-    if (isNaN(动作序号) || 动作序号 < 0 || 动作序号 > 9) 动作序号 = 0;
+    var 主题键 = (主题选 && 数据.找主题(主题选.value)) ? 主题选.value : 数据.卧室主题[0].键;
 
-    var 背景 = 数据.背景路径(配色键, 墙纸键);
+    var 背景 = 数据.背景路径("caramel", "plain");
     var 摆位 = 数据.默认摆位();
-
     var pos = 夹位置(位置.x, 位置.y);
     位置.x = pos.x;
     位置.y = pos.y;
@@ -96,51 +353,45 @@
     var html =
       '<div class="像素房间外框" id="像素房间外框" style="width:' + 房间宽 + 'px;height:' + 房间高 + 'px;overflow:hidden;margin:0 auto;position:relative">' +
       '<div class="像素房间" id="像素房间">' +
-      '<img class="像素房间背景" src="' + 背景 + '" alt="像素小窝背景" />';
+      '<img class="像素房间背景" src="' + 背景 + '" alt="像素小窝背景" draggable="false" />';
 
-    // 卧室家具叠在背景上（v2.0：30 件单品，原图 1000px 级 → 按 显示缩放 缩到房间内）
     for (var i = 0; i < 摆位.length; i++) {
       var 件 = 摆位[i];
       var 种类 = 数据.找家具(件.键);
       if (!种类) continue;
       html +=
         '<img class="像素家具" src="' + 数据.卧室家具路径(主题键, 件.键) + '"' +
-        ' alt="' + 种类.名 + '"' +
+        ' alt="' + 种类.名 + '" draggable="false"' +
         ' style="left:' + 件.x + 'px;top:' + 件.y + 'px;' +
         'width:' + Math.round(种类.宽 * 数据.显示缩放) + 'px" />';
     }
 
-    // 角色（按当前位置画；可点）
-    var 角色 = 数据.找角色(角色键);
+    var 角色 = 数据.找角色(当前角色键);
     if (角色) {
-      var 显示序号 = 动作序号;
-      // 临时笑帧优先
-      if (笑帧 && 笑帧.角色键 === 角色键 && 笑帧.剩余毫秒 > 0) {
-        显示序号 = 笑帧.帧序号;
-      }
-      var 帧 = 角色.帧[显示序号] || 角色.帧[0];
+      var 起始帧 = 数据.找动作(当前动作键).序列[0];
+      当前帧序号 = 起始帧;
       html +=
-        '<img class="像素角色" id="像素角色" src="' + 数据.角色帧路径(角色键, 显示序号) + '"' +
-        ' alt="' + 角色.名 + ' · ' + 帧.名 + '"' +
-        ' title="点我一下" ' +
-        ' style="left:' + 位置.x + 'px;top:' + 位置.y + 'px" />';
+        '<img class="像素角色" id="像素角色" src="' + 数据.角色帧路径(当前角色键, 起始帧) + '"' +
+        ' alt="' + 角色.名 + '" title="点我一下，我会回应你" draggable="false" ' +
+        ' style="left:' + 位置.x + 'px;top:' + 位置.y + 'px" />' +
+        '<div class="像素角色气泡" id="像素角色气泡" hidden></div>';
     }
 
     html += '</div></div>';
 
-    // 控制条：卧室主题 / 角色 / 动作（整屋背景固定，去掉失效的配色/墙纸下拉）
+    // 控制条：卧室 / 角色 / 动作（动作只列完整连贯动作，走路留给人物移动本身）
     html += '<div class="像素控制">' +
       '<label class="像素控制项">卧室 ' +
       '<select id="像素小窝主题">' + 主题选项(数据, 主题键) + '</select></label>' +
       '<label class="像素控制项">角色 ' +
-      '<select id="像素小窝角色">' + 角色选项(数据, 角色键) + '</select></label>' +
+      '<select id="像素小窝角色">' + 角色选项(数据, 当前角色键) + '</select></label>' +
       '<label class="像素控制项">动作 ' +
-      '<select id="像素小窝动作">' + 动作选项(数据, 角色键, 动作序号) + '</select></label>' +
+      '<select id="像素小窝动作">' + 动作选项(数据, 当前动作键) + '</select></label>' +
       '</div>';
 
-    // 移动控制（屏幕按键，手机也能用）
+    // 移动控制（支持按住连走与轻点走一小步）
     html += '<div class="像素移动条">' +
-      '<span class="像素移动注">方向键 / WASD 可以走</span>' +
+      '<span class="像素移动注">按住方向键 / WASD 走路 · 点地面走过去 · 点女孩回应</span>' +
       '<span class="像素方向键组">' +
       '<button type="button" class="像素方向键" id="键上" aria-label="上">↑</button>' +
       '<button type="button" class="像素方向键" id="键左" aria-label="左">←</button>' +
@@ -150,28 +401,47 @@
       '</div>';
 
     区.innerHTML = html;
+    当前帧序号 = -1;
+    正在走 = false;
+    走路计时 = 0;
+    循环计时 = 0;
+    循环步 = 0;
+    朝向 = 1;
 
-    // 绑定选择器
     var 主题新 = 取元素("像素小窝主题");
     var 角色新 = 取元素("像素小窝角色");
     var 动作新 = 取元素("像素小窝动作");
-    if (主题新) 主题新.addEventListener("change", 渲染2D小窝);
-    if (角色新) 角色新.addEventListener("change", 渲染2D小窝);
-    if (动作新) 动作新.addEventListener("change", 渲染2D小窝);
+    if (主题新) 主题新.addEventListener("change", function () { 渲染2D小窝(); });
+    if (角色新) 角色新.addEventListener("change", function () {
+      当前角色键 = 数据.找角色(角色新.value) ? 角色新.value : "green";
+      当前帧序号 = -1;
+      渲染2D小窝();
+    });
+    if (动作新) 动作新.addEventListener("change", function () {
+      当前动作键 = 数据.找动作(动作新.value).键;
+      动作新.value = 当前动作键;
+      取消自动走路();
+      结束回应(false);
+      正在走 = false;
+      走路步 = 0;
+      走路计时 = 0;
+      循环步 = 0;
+      循环计时 = 0;
+      var 动 = 数据.找动作(当前动作键);
+      设角色帧(数据, 动.序列[0], 动.名);
+      启动循环();
+    });
 
-    // 绑定屏幕方向键
     绑定方向键();
-
-    // 绑定「点角色会笑」
-    绑定点击角色(数据, 角色键);
-
-    // 键盘监听（只挂一次）
+    绑定点击角色();
+    绑定点击地面();
     挂键盘();
+    预载角色帧();
     适应房间宽度();
+    启动循环();
   }
 
-  // 左列搬进三格卡片后，右侧宽度常小于 960：把 960×596 的逻辑房间整体等比缩放，
-  // 保证整屋背景与绝对定位的角色（150px 宽）始终按同一比例缩放、不漂移错位。
+  // 960×596 逻辑房间整体等比缩放，背景与绝对定位的角色始终同步不漂移
   function 适应房间宽度() {
     var 外 = 取元素("像素房间外框");
     var 房 = 取元素("像素房间");
@@ -191,77 +461,172 @@
 
   window.addEventListener("resize", 适应房间宽度);
 
-  // 观察父容器宽度变化（左右分栏、窗口缩放），自动重新计算缩放
   if (typeof ResizeObserver !== "undefined") {
     var 容器观察器 = new ResizeObserver(function () { 适应房间宽度(); });
     var 小窝父框 = 取元素("像素小窝区");
     if (小窝父框) 容器观察器.observe(小窝父框);
   }
 
-  // ---------- 移动 ----------
+  // ---------- 移动与输入 ----------
 
   function 移动(dx, dy) {
-    位置.x += dx;
-    位置.y += dy;
-    var p = 夹位置(位置.x, 位置.y);
+    var p = 夹位置(位置.x + dx, 位置.y + dy);
     位置.x = p.x;
     位置.y = p.y;
-    // 只更新角色位置，不重绘整间屋子（避免闪烁）
-    var 图 = 取元素("像素角色");
-    if (图) {
-      图.style.left = 位置.x + "px";
-      图.style.top = 位置.y + "px";
-    }
+    同步位置到DOM();
   }
 
+  function 现在毫秒() {
+    return (window.performance && performance.now) ? performance.now() : Date.now();
+  }
+
+  // 屏幕方向键：按住持续走，松开即停；轻点一下也走一小段（连贯走路帧）
   function 绑定方向键() {
     var 映射 = [
-      ["键上", 0, -步长],
-      ["键下", 0, 步长],
-      ["键左", -步长, 0],
-      ["键右", 步长, 0]
+      ["键上", "上", 0, -1],
+      ["键下", "下", 0, 1],
+      ["键左", "左", -1, 0],
+      ["键右", "右", 1, 0]
     ];
     for (var i = 0; i < 映射.length; i++) {
-      var 按钮 = 取元素(映射[i][0]);
-      if (!按钮) continue;
-      (function (b, dx, dy) {
-        b.addEventListener("click", function () { 移动(dx, dy); });
-      })(按钮, 映射[i][1], 映射[i][2]);
+      (function (id, 向, dx, dy) {
+        var b = 取元素(id);
+        if (!b) return;
+        b.addEventListener("pointerdown", function (事件) {
+          if (事件.button !== undefined && 事件.button !== 0) return;
+          事件.preventDefault();
+          try { b.setPointerCapture(事件.pointerId); } catch (e) {}
+          屏幕按键[向] = true;
+          屏幕按下时刻[向] = 现在毫秒();
+          取消自动走路();
+          启动循环();
+        });
+        function 松开(事件) {
+          if (!屏幕按键[向]) return;
+          屏幕按键[向] = false;
+          var 按了多久 = 现在毫秒() - 屏幕按下时刻[向];
+          if (事件.type !== "pointercancel" && 按了多久 < 180) {
+            短走矢量 = { x: dx, y: dy, 剩余秒: 点按最短走秒 };
+          }
+          启动循环();
+        }
+        b.addEventListener("pointerup", 松开);
+        b.addEventListener("pointercancel", 松开);
+        b.addEventListener("lostpointercapture", function () {
+          屏幕按键[向] = false;
+        });
+        // 键盘 Tab 聚焦后按回车/空格触发 click（detail=0）也给一小步
+        b.addEventListener("click", function (事件) {
+          if (事件.detail === 0) {
+            取消自动走路();
+            短走矢量 = { x: dx, y: dy, 剩余秒: 点按最短走秒 };
+            启动循环();
+          }
+        });
+        b.addEventListener("dragstart", function (事件) { 事件.preventDefault(); });
+      })(映射[i][0], 映射[i][1], 映射[i][2], 映射[i][3]);
     }
   }
 
-  // 键盘方向键 / WASD（只在 2D 小窝区可见时生效）
+  function 键名转方向(键) {
+    if (键 === "ArrowUp" || 键 === "w" || 键 === "W") return "上";
+    if (键 === "ArrowDown" || 键 === "s" || 键 === "S") return "下";
+    if (键 === "ArrowLeft" || 键 === "a" || 键 === "A") return "左";
+    if (键 === "ArrowRight" || 键 === "d" || 键 === "D") return "右";
+    return "";
+  }
+
+  // 键盘方向键 / WASD：keydown 标记按住，keyup 清除按住（按住期间由主循环连贯位移+播走路帧）
   function 挂键盘() {
     if (按键监听已挂) return;
     按键监听已挂 = true;
     document.addEventListener("keydown", function (事件) {
-      // 别干扰输入框/下拉框
       var t = 事件.target;
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" ||
-                t.tagName === "SELECT")) return;
-      // 只有 2D 小窝区可见（当前切在 2D 模式）才响应，切回 3D 时不抢方向键
-      var 区 = 取元素("像素小窝区");
-      if (!区) return;
-      if ((区.closest && 区.closest("[hidden]")) || 区.offsetParent === null) return;
-
-      var 键 = 事件.key;
-      var dx = 0, dy = 0;
-      if (键 === "ArrowUp" || 键 === "w" || 键 === "W") dy = -步长;
-      else if (键 === "ArrowDown" || 键 === "s" || 键 === "S") dy = 步长;
-      else if (键 === "ArrowLeft" || 键 === "a" || 键 === "A") dx = -步长;
-      else if (键 === "ArrowRight" || 键 === "d" || 键 === "D") dx = 步长;
-      else return;
-
+                t.tagName === "SELECT" || t.isContentEditable)) return;
+      if (!面板可见()) return;
+      var 向 = 键名转方向(事件.key);
+      if (!向) return;
       事件.preventDefault();
-      移动(dx, dy);
+      按键集合[向] = true;
+      启动循环();
+    });
+    document.addEventListener("keyup", function (事件) {
+      var 向 = 键名转方向(事件.key);
+      if (!向) return;
+      // 无论焦点在哪都要清掉按住标记，避免松键后还在走
+      按键集合[向] = false;
+    });
+    window.addEventListener("blur", function () {
+      清空方向输入();
+      取消自动走路();
+    });
+    document.addEventListener("visibilitychange", function () {
+      if (document.hidden) {
+        清空方向输入();
+        取消自动走路();
+      }
     });
   }
 
-  // ---------- 点击笑 ----------
+  // ---------- 点地面寻路 + 点人物回应 ----------
 
-  // 找某个角色的「笑」帧：优先找名字带「笑」的帧
+  // 在点击处放一个渐隐小圆圈作落点反馈（pointer-events:none，不影响后续点击）
+  function 画落点圈(房, lx, ly) {
+    var 圈 = document.createElement("div");
+    圈.className = "像素落点圈";
+    圈.style.left = lx + "px";
+    圈.style.top = ly + "px";
+    房.appendChild(圈);
+    setTimeout(function () {
+      if (圈.parentNode) 圈.parentNode.removeChild(圈);
+    }, 650);
+  }
+
+  function 绑定点击地面() {
+    var 房 = 取元素("像素房间");
+    if (!房) return;
+    房.addEventListener("dragstart", function (事件) { 事件.preventDefault(); });
+    房.addEventListener("click", function (事件) {
+      if (事件.target && 事件.target.closest && 事件.target.closest("#像素角色")) return;
+      var 数据 = window.像素小窝数据;
+      if (!数据 || !数据.规划路径) return;
+      var rect = 房.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      // 房间经过整体 scale 缩放，这里按真实显示矩形换算回 960×596 逻辑坐标
+      var lx = (事件.clientX - rect.left) * (房间宽 / rect.width);
+      var ly = (事件.clientY - rect.top) * (房间高 / rect.height);
+      var 目标 = 走到脚点(lx, ly);
+      画落点圈(房, 目标.x, 目标.y);
+    });
+  }
+
+  // 走到指定「脚底落点」（先限制在黄线区域内，再绕开床脚等凹角寻路）
+  function 走到脚点(脚x, 脚y) {
+    var 数据 = window.像素小窝数据;
+    if (!数据 || !数据.规划路径) return { x: 位置.x + 角色宽 / 2, y: 位置.y + 脚底偏移Y };
+    var 目标 = 数据.夹到行走区(脚x, 脚y);
+    var 途经 = 数据.规划路径(位置.x + 角色宽 / 2, 位置.y + 脚底偏移Y, 目标.x, 目标.y);
+    var 队列 = [];
+    for (var i = 0; i < 途经.length; i++) {
+      var p = 夹位置(途经[i].x - 角色宽 / 2, 途经[i].y - 脚底偏移Y);
+      队列.push({ x: p.x, y: p.y });
+    }
+    // 目标就在脚下时不空走
+    if (队列.length) {
+      var 末 = 队列[队列.length - 1];
+      if (Math.sqrt(Math.pow(末.x - 位置.x, 2) + Math.pow(末.y - 位置.y, 2)) < 到达阈值) 队列 = [];
+    }
+    路径队列 = 队列;
+    短走矢量 = null;
+    if (回应) 结束回应(false);
+    启动循环();
+    return 目标;
+  }
+
+  // 找带「笑」字的帧（保留小工具，回应主用数据层的连贯回应序列）
   function 找笑帧(数据, 角色键) {
-    var r = 数据.找角色(角色键);
+    var r = 数据.找角色(角色键 || 当前角色键);
     if (!r) return -1;
     for (var i = 0; i < r.帧.length; i++) {
       if (r.帧[i].名.indexOf("笑") !== -1) return i;
@@ -269,33 +634,65 @@
     return 0;
   }
 
-  function 绑定点击角色(数据, 角色键) {
+  function 绑定点击角色() {
     var 图 = 取元素("像素角色");
     if (!图) return;
-    图.style.pointerEvents = "auto";   // 角色需要可点
+    图.style.pointerEvents = "auto";
     图.style.cursor = "pointer";
-    图.addEventListener("click", function () {
-      var 帧号 = 找笑帧(数据, 角色键);
-      if (帧号 < 0) return;
-      笑帧 = { 角色键: 角色键, 帧序号: 帧号, 剩余毫秒: 1200 };
-      显示表情(角色键, 帧号, 数据);
-      // 1.2 秒后恢复原来的动作
-      if (window.笑帧定时器) clearTimeout(window.笑帧定时器);
-      window.笑帧定时器 = setTimeout(function () {
-        笑帧 = null;
-        渲染2D小窝();
-      }, 1200);
+    图.draggable = false;
+    图.addEventListener("dragstart", function (事件) { 事件.preventDefault(); });
+    图.addEventListener("click", function (事件) {
+      // 阻止冒泡：点人物是让她回应，不是让她往自己脚下走
+      事件.stopPropagation();
+      事件.preventDefault();
+      点角色回应();
     });
   }
 
-  // 只切换角色图片（不重绘整屋，避免闪）
-  function 显示表情(角色键, 帧号, 数据) {
-    var 图 = 取元素("像素角色");
-    if (!图) return;
-    图.src = 数据.角色帧路径(角色键, 帧号);
-    var r = 数据.找角色(角色键);
-    if (r && r.帧[帧号]) {
-      图.alt = r.名 + " · " + r.帧[帧号].名;
+  // 点一下人物：交替播「挥手回应」或「微笑回应」连贯动画 + 一句短台词，播完自动回待机动作
+  function 点角色回应() {
+    var 数据 = window.像素小窝数据;
+    if (!数据 || !数据.回应动作) return;
+    var 类型 = 下次挥手 ? "wave" : "smile";
+    下次挥手 = !下次挥手;
+    var 配置 = 数据.回应动作[类型];
+    回应 = { 类型: 类型, 配置: 配置, 步: 0, 计时: 0 };
+    取消自动走路();
+    正在走 = false;
+    走路步 = 0;
+    走路计时 = 0;
+    循环步 = 0;
+    循环计时 = 0;
+    朝向 = 1;
+    应用角色变换();
+
+    设角色帧(数据, 配置.序列[0], 配置.名);
+    var 库 = 配置.台词 || [];
+    if (库.length) {
+      var 句 = 库[台词序号[类型] % 库.length];
+      台词序号[类型] = (台词序号[类型] + 1) % 库.length;
+      var 泡 = 取元素("像素角色气泡");
+      if (泡) {
+        泡.textContent = 句;
+        泡.hidden = false;
+        同步气泡位置();
+      }
+    }
+    启动循环();
+  }
+
+  function 结束回应(立即画待机) {
+    回应 = null;
+    循环步 = 0;
+    循环计时 = 0;
+    var 泡 = 取元素("像素角色气泡");
+    if (泡) 泡.hidden = true;
+    if (立即画待机) {
+      var 数据 = window.像素小窝数据;
+      if (数据) {
+        var 动 = 数据.找动作(当前动作键);
+        设角色帧(数据, 动.序列[0], 动.名);
+      }
     }
   }
 
@@ -311,27 +708,6 @@
     return html;
   }
 
-  function 配色选项(数据, 选中) {
-    var html = "";
-    for (var k in 数据.配色) {
-      if (数据.配色.hasOwnProperty(k)) {
-        html += '<option value="' + k + '"' + (k === 选中 ? " selected" : "") + '>' +
-          数据.配色[k].名 + '</option>';
-      }
-    }
-    return html;
-  }
-
-  function 墙纸选项(数据, 选中) {
-    var html = "";
-    for (var i = 0; i < 数据.墙纸种类.length; i++) {
-      var w = 数据.墙纸种类[i];
-      html += '<option value="' + w.键 + '"' + (w.键 === 选中 ? " selected" : "") + '>' +
-        w.名 + '</option>';
-    }
-    return html;
-  }
-
   function 角色选项(数据, 选中) {
     var html = "";
     for (var i = 0; i < 数据.角色.length; i++) {
@@ -342,22 +718,40 @@
     return html;
   }
 
-  function 动作选项(数据, 角色键, 选中序号) {
-    var r = 数据.找角色(角色键);
-    if (!r) return "";
+  // 动作下拉只放完整动作（站立 / 挥手 / 微笑 / 坐姿），不列「走路1/挥手A」等中间帧
+  function 动作选项(数据, 选中键) {
     var html = "";
-    for (var i = 0; i < r.帧.length; i++) {
-      html += '<option value="' + i + '"' + (i === 选中序号 ? " selected" : "") + '>' +
-        r.帧[i].名 + '</option>';
+    for (var i = 0; i < 数据.动作列表.length; i++) {
+      var a = 数据.动作列表[i];
+      html += '<option value="' + a.键 + '"' + (a.键 === 选中键 ? " selected" : "") + '>' +
+        a.名 + '</option>';
     }
     return html;
+  }
+
+  // 只读状态快照（便于自动化验证与排查）
+  function 当前状态() {
+    return {
+      x: Math.round(位置.x * 10) / 10,
+      y: Math.round(位置.y * 10) / 10,
+      脚x: Math.round((位置.x + 角色宽 / 2) * 10) / 10,
+      脚y: Math.round((位置.y + 脚底偏移Y) * 10) / 10,
+      帧: 当前帧序号,
+      正在走: 正在走,
+      动作键: 当前动作键,
+      回应: 回应 ? 回应.类型 : "",
+      路径数: 路径队列.length
+    };
   }
 
   window.像素小窝反馈 = {
     渲染2D小窝: 渲染2D小窝,
     移动: 移动,
     夹位置: 夹位置,
-    适应房间宽度: 适应房间宽度
+    适应房间宽度: 适应房间宽度,
+    走到脚点: 走到脚点,
+    点角色回应: 点角色回应,
+    当前状态: 当前状态
   };
 
   function 初始化() {

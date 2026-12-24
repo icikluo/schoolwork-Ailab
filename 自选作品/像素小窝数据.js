@@ -169,6 +169,218 @@
     }
   ];
 
+  // ---- 连贯动作表（动作下拉只放「完整动作」，不再把走路/挥手的中间帧拆成静态选项）----
+  // 帧序号对照：0 站立 / 1 眯眼微笑 / 2 睁眼微笑 / 3 挥手A / 4 挥手B / 5 抬手C / 6 走路1 / 7 走路2 / 8 走路3 / 9 坐姿
+  var 动作列表 = [
+    { 键: "stand", 名: "站立", 序列: [0], 间隔: 500 },
+    { 键: "wave", 名: "挥手", 序列: [3, 4, 5, 4], 间隔: 180 },
+    { 键: "smile", 名: "微笑", 序列: [1, 2], 间隔: 560 },
+    { 键: "sit", 名: "坐姿", 序列: [9], 间隔: 500 }
+  ];
+
+  // 走路连贯循环：起步 → 迈步 → 换步 → 收步（往返摆动，相邻帧差异均匀，首尾顺滑）
+  var 走路动画 = { 序列: [6, 7, 8, 7], 间隔: 125 };
+
+  // 点一下人物的回应：在「挥手回应」与「微笑回应」之间交替，连播一串动作后自动回待机动作
+  var 回应动作 = {
+    wave: {
+      名: "挥手回应",
+      序列: [3, 4, 5, 4, 3, 4, 5, 4],
+      间隔: 160,
+      台词: ["嗨～你好呀！", "看到你真好～", "嘿嘿，我在呢！", "欢迎来我的小窝～"]
+    },
+    smile: {
+      名: "微笑回应",
+      序列: [2, 1, 2, 1, 2, 1],
+      间隔: 210,
+      台词: ["嘿嘿，好开心～", "今天也要好好吃饭哦", "谢谢你来看我～", "冲你笑一个！"]
+    }
+  };
+
+  // ---- 可行走地面（脚底落点 (x, y) 多边形，960×596 房间坐标）----
+  // 按手绘黄色区域收边：上沿在衣柜/书架/桌椅前地面，左绕床脚与床头柜，右在盆栽前，下沿沿木地板前沿。
+  // 判定用「脚底落点」，身体高于地面的部分自然遮挡身后家具，脚绝不踩上床、墙或家具。
+  var 行走区域 = [
+    [118, 514], [216, 538], [372, 494], [378, 404],
+    [474, 380], [610, 398], [672, 480], [732, 504],
+    [814, 500], [864, 504], [854, 532], [746, 588],
+    [186, 584], [20, 546], [12, 512]
+  ];
+
+  function 点到线段距离(px, py, ax, ay, bx, by) {
+    var dx = bx - ax, dy = by - ay;
+    var L2 = dx * dx + dy * dy;
+    var t = L2 <= 1e-9 ? 0 : (px - ax) * dx + (py - ay) * dy;
+    t = L2 <= 1e-9 ? 0 : t / L2;
+    if (t < 0) t = 0;
+    if (t > 1) t = 1;
+    var qx = ax + t * dx, qy = ay + t * dy;
+    return Math.sqrt((px - qx) * (px - qx) + (py - qy) * (py - qy));
+  }
+
+  function 点在多边形内(x, y, 多边形) {
+    var p = 多边形 || 行走区域;
+    var n = p.length;
+    var i, j;
+    for (i = 0; i < n; i++) {
+      j = (i + 1) % n;
+      if (点到线段距离(x, y, p[i][0], p[i][1], p[j][0], p[j][1]) <= 0.2) return true;
+    }
+    var 内 = false;
+    for (i = 0, j = n - 1; i < n; j = i++) {
+      var xi = p[i][0], yi = p[i][1];
+      var xj = p[j][0], yj = p[j][1];
+      if ((yi > y) !== (yj > y)) {
+        var 交x = xi + (y - yi) * (xj - xi) / (yj - yi);
+        if (x < 交x) 内 = !内;
+      }
+    }
+    return 内;
+  }
+
+  function 多边形有向面积(p) {
+    var s = 0;
+    for (var i = 0; i < p.length; i++) {
+      var j = (i + 1) % p.length;
+      s += p[i][0] * p[j][1] - p[j][0] * p[i][1];
+    }
+    return s / 2;
+  }
+
+  function 内法线(dx, dy, 顺时针) {
+    var L = Math.sqrt(dx * dx + dy * dy) || 1;
+    return 顺时针 ? [-dy / L, dx / L] : [dy / L, -dx / L];
+  }
+
+  var 顺时针 = 多边形有向面积(行走区域) > 0;
+  var 内缩节点 = (function () {
+    var 列 = [];
+    for (var i = 0; i < 行走区域.length; i++) {
+      var 前 = 行走区域[(i + 行走区域.length - 1) % 行走区域.length];
+      var 当 = 行走区域[i];
+      var 后 = 行走区域[(i + 1) % 行走区域.length];
+      var n1 = 内法线(当[0] - 前[0], 当[1] - 前[1], 顺时针);
+      var n2 = 内法线(后[0] - 当[0], 后[1] - 当[1], 顺时针);
+      var sx = n1[0] + n2[0], sy = n1[1] + n2[1];
+      var L = Math.sqrt(sx * sx + sy * sy) || 1;
+      列.push({ x: 当[0] + sx / L * 5, y: 当[1] + sy / L * 5 });
+    }
+    return 列;
+  })();
+
+  // 点不在行走区时，吸附到最近边界点并向内推 2px（沿所在边的内法线，保证严格落在区内）
+  function 夹到行走区(x, y) {
+    if (点在多边形内(x, y)) return { x: x, y: y };
+    var 最佳x = 0, 最佳y = 0, 最佳距 = Infinity;
+    var 最佳nx = 0, 最佳ny = 0;
+    for (var i = 0; i < 行走区域.length; i++) {
+      var a = 行走区域[i], b = 行走区域[(i + 1) % 行走区域.length];
+      var dx = b[0] - a[0], dy = b[1] - a[1];
+      var L2 = dx * dx + dy * dy;
+      var t = L2 <= 1e-9 ? 0 : ((x - a[0]) * dx + (y - a[1]) * dy) / L2;
+      if (t < 0) t = 0;
+      if (t > 1) t = 1;
+      var qx = a[0] + t * dx, qy = a[1] + t * dy;
+      var d = (x - qx) * (x - qx) + (y - qy) * (y - qy);
+      if (d < 最佳距) {
+        最佳距 = d;
+        最佳x = qx;
+        最佳y = qy;
+        var n = 内法线(dx, dy, 顺时针);
+        最佳nx = n[0];
+        最佳ny = n[1];
+      }
+    }
+    var rx = 最佳x + 最佳nx * 2, ry = 最佳y + 最佳ny * 2;
+    if (点在多边形内(rx, ry)) return { x: rx, y: ry };
+    return { x: 内缩节点[0].x, y: 内缩节点[0].y };
+  }
+
+  function 方向叉积(ax, ay, bx, by, cx, cy) {
+    var v = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+    return (v > 1e-6 ? 1 : 0) - (v < -1e-6 ? 1 : 0);
+  }
+
+  // 视线检查：线段两端在区内、不与任何边严格相交、内部采样点也都在区内
+  function 线段可达(ax, ay, bx, by) {
+    if (!点在多边形内(ax, ay) || !点在多边形内(bx, by)) return false;
+    for (var i = 0; i < 行走区域.length; i++) {
+      var c = 行走区域[i], d = 行走区域[(i + 1) % 行走区域.length];
+      var o1 = 方向叉积(ax, ay, bx, by, c[0], c[1]);
+      var o2 = 方向叉积(ax, ay, bx, by, d[0], d[1]);
+      var o3 = 方向叉积(c[0], c[1], d[0], d[1], ax, ay);
+      var o4 = 方向叉积(c[0], c[1], d[0], d[1], bx, by);
+      if (o1 * o2 < 0 && o3 * o4 < 0) return false;
+    }
+    var ts = [0.1, 0.25, 0.5, 0.75, 0.9];
+    for (var k = 0; k < ts.length; k++) {
+      if (!点在多边形内(ax + (bx - ax) * ts[k], ay + (by - ay) * ts[k])) return false;
+    }
+    return true;
+  }
+
+  // 可见性图 + Dijkstra 最短路：返回从起点出发依次要走的途经点（不含起点、含终点）
+  // 绕开床脚这类凹角，不会直线穿过床或家具
+  function 规划路径(起点x, 起点y, 终点x, 终点y) {
+    var s = 夹到行走区(起点x, 起点y);
+    var t = 夹到行走区(终点x, 终点y);
+    function 取整(p) { return { x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10 }; }
+    if (线段可达(s.x, s.y, t.x, t.y)) return [取整(t)];
+
+    var 节点 = [{ x: s.x, y: s.y }];
+    for (var i = 0; i < 内缩节点.length; i++) 节点.push(内缩节点[i]);
+    节点.push({ x: t.x, y: t.y });
+    var N = 节点.length, 终 = N - 1;
+    var 邻接 = [];
+    for (var a = 0; a < N; a++) 邻接.push([]);
+    for (var u = 0; u < N; u++) {
+      for (var v = u + 1; v < N; v++) {
+        if (线段可达(节点[u].x, 节点[u].y, 节点[v].x, 节点[v].y)) {
+          var d = Math.sqrt(Math.pow(节点[u].x - 节点[v].x, 2) + Math.pow(节点[u].y - 节点[v].y, 2));
+          邻接[u].push({ 到: v, 权: d });
+          邻接[v].push({ 到: u, 权: d });
+        }
+      }
+    }
+    var 距 = [], 前驱 = [], 已完 = [];
+    for (var k = 0; k < N; k++) { 距.push(Infinity); 前驱.push(-1); 已完.push(false); }
+    距[0] = 0;
+    for (var 轮 = 0; 轮 < N; 轮++) {
+      var 选 = -1, 最小 = Infinity;
+      for (var m = 0; m < N; m++) {
+        if (!已完[m] && 距[m] < 最小) { 最小 = 距[m]; 选 = m; }
+      }
+      if (选 === -1 || 选 === 终) break;
+      已完[选] = true;
+      for (var e = 0; e < 邻接[选].length; e++) {
+        var 边 = 邻接[选][e];
+        if (距[选] + 边.权 < 距[边.到]) { 距[边.到] = 距[选] + 边.权; 前驱[边.到] = 选; }
+      }
+    }
+    if (!isFinite(距[终])) return [取整(t)];
+    var 逆序 = [], 当前 = 终;
+    while (当前 !== 0 && 当前 !== -1) {
+      逆序.push(取整(节点[当前]));
+      当前 = 前驱[当前];
+    }
+    逆序.reverse();
+    return 逆序;
+  }
+
+  function 找动作(动作键) {
+    for (var i = 0; i < 动作列表.length; i++) {
+      if (动作列表[i].键 === 动作键) return 动作列表[i];
+    }
+    return 动作列表[0];
+  }
+
+  function 取序列帧(序列, 步) {
+    if (!序列 || !序列.length) return 0;
+    var n = 序列.length;
+    var s = ((步 % n) + n) % n;
+    return 序列[s];
+  }
+
   function 找角色(键) {
     for (var i = 0; i < 角色.length; i++) {
       if (角色[i].键 === 键) return 角色[i];
@@ -210,6 +422,16 @@
     找角色: 找角色,
     角色帧路径: 角色帧路径,
     角色精灵路径: 角色精灵路径,
-    默认摆位: 默认摆位
+    默认摆位: 默认摆位,
+    动作列表: 动作列表,
+    走路动画: 走路动画,
+    回应动作: 回应动作,
+    行走区域: 行走区域,
+    找动作: 找动作,
+    取序列帧: 取序列帧,
+    点在多边形内: 点在多边形内,
+    夹到行走区: 夹到行走区,
+    线段可达: 线段可达,
+    规划路径: 规划路径
   };
 })();
