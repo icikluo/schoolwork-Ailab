@@ -2232,3 +2232,58 @@ textarea { border-color: #DFC498; background: #FFFDF8; color: var(--文字-淡);
   .场景卡网格 { grid-template-columns: minmax(0, 1fr); }
   .充值套餐网格 { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ============ v2.0 会员中心（充值界面） ============ */
+
+.会员中心横幅 {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 10px 12px; border-radius: 10px; margin-bottom: 12px;
+  font-size: 13px;
+}
+.会员中心横幅.已开通 { background: var(--绿-浅); border: 1px solid var(--绿-边); }
+.会员中心横幅.未开通 { background: var(--纸底); border: 1px solid var(--边框-深); }
+.会员中心状态 { font-weight: 600; }
+.会员中心横幅.已开通 .会员中心状态 { color: var(--绿-深); }
+.会员中心到期 { color: var(--文字-淡); font-size: 12px; }
+
+/* 权益对比表 */
+.会员权益表 {
+  width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 14px;
+}
+.会员权益表 th, .会员权益表 td {
+  padding: 7px 8px; text-align: left; border-bottom: 1px solid var(--边框);
+}
+.会员权益表 thead th {
+  background: var(--纸底); color: var(--文字-淡); font-weight: 500;
+}
+.会员权益表 .会员列 { color: var(--绿-深); font-weight: 500; }
+.会员权益表 td:first-child { color: var(--文字); }
+
+/* 档位卡片 */
+.会员档位区 { display: flex; gap: 10px; margin-bottom: 12px; }
+.会员档位 {
+  flex: 1; position: relative; cursor: pointer;
+  padding: 12px 8px; text-align: center;
+  border: 2px solid var(--边框-深); border-radius: 12px;
+  background: var(--卡白); transition: border-color .15s, background .15s;
+}
+.会员档位:hover { border-color: var(--绿-边); background: var(--绿-浅); }
+.会员档位.选中 { border-color: var(--绿-主); background: var(--绿-浅); }
+.会员档位.推荐 { border-color: var(--绿-主); }
+.档位推荐标 {
+  position: absolute; top: -9px; left: 50%; transform: translateX(-50%);
+  padding: 1px 8px; border-radius: 99px; font-size: 10px;
+  background: var(--绿-主); color: #fff; white-space: nowrap;
+}
+.档位名 { display: block; font-size: 13px; color: var(--文字-淡); margin-bottom: 4px; }
+.档位价 { display: block; font-size: 22px; font-weight: 700; color: var(--红); line-height: 1.2; }
+.档位天数 { display: block; font-size: 11px; color: var(--文字-淡); margin-top: 2px; }
+
+/* 底部主按钮 */
+.会员开通主按钮 {
+  width: 100%; padding: 11px; border: none; border-radius: 10px;
+  background: linear-gradient(135deg, var(--绿-主), var(--绿-深));
+  color: #fff; font-size: 15px; font-weight: 600; cursor: pointer;
+  margin-bottom: 8px;
+}
+.会员开通主按钮:hover { filter: brightness(1.08); }
