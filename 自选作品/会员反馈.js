@@ -70,7 +70,7 @@
     var 弹窗 = 取元素("会员弹窗");
     if (!弹窗) return;
     弹窗.hidden = false;
-    渲染方案列表();
+    渲染会员中心();
   }
 
   function 关闭开通弹窗() {
@@ -78,33 +78,100 @@
     if (弹窗) 弹窗.hidden = true;
   }
 
-  function 渲染方案列表() {
+  // v2.0：会员中心（充值界面——权益对比 + 档位选择）
+  // 结构：标题 → 权益对比表 → 档位卡片 → 激活区 → 关闭
+  function 渲染会员中心() {
     var 区 = 取元素("会员方案区");
+    var 激活区 = 取元素("会员激活区");
     if (!区) return;
+    if (激活区) 激活区.innerHTML = "";
+
     var 方案 = window.会员系统.方案;
+    var 当前 = window.会员系统.摘要 ? window.会员系统.摘要() : null;
+    var 是会员 = 当前 && 当前.有效;
+
     var html = "";
-    for (var 名 in 方案) {
-      if (方案.hasOwnProperty(名)) {
-        html +=
-          '<div class="会员方案">' +
-          '<span class="方案名">' + 名 + '</span>' +
-          '<span class="方案价">¥' + 方案[名].价格 + '</span>' +
-          '<span class="方案天数">' + 方案[名].天数 + ' 天</span>' +
-          '<button type="button" class="方案选按钮" data-方案="' + 名 + '">选这个</button>' +
-          '</div>';
-      }
+
+    // ---- 顶部状态横幅 ----
+    if (是会员) {
+      html +=
+        '<div class="会员中心横幅 已开通">' +
+        '<span class="会员中心状态">★ 你已是会员</span>' +
+        '<span class="会员中心到期">有效期至 ' + 当前.到期 + '（' + 当前.方案 + '）</span>' +
+        '</div>';
+    } else {
+      html +=
+        '<div class="会员中心横幅 未开通">' +
+        '<span class="会员中心状态">尚未开通</span>' +
+        '<span class="会员中心到期">开通会员，解锁全部权益</span>' +
+        '</div>';
     }
+
+    // ---- 权益对比表 ----
+    html +=
+      '<table class="会员权益表">' +
+      '<thead><tr><th>权益</th><th>免费版</th><th class="会员列">会员版</th></tr></thead>' +
+      '<tbody>' +
+      '<tr><td>历史记录</td><td>保留 7 天</td><td class="会员列">不限</td></tr>' +
+      '<tr><td>数据可视化</td><td>🔒 不可用</td><td class="会员列">近 7 天趋势 · 营养构成</td></tr>' +
+      '<tr><td>食谱计划</td><td>7 天</td><td class="会员列">30 天</td></tr>' +
+      '<tr><td>2D 像素小窝</td><td>🔒 不可用</td><td class="会员列">整屋 + 绿发女孩</td></tr>' +
+      '</tbody>' +
+      '</table>';
+
+    // ---- 档位卡片 ----
+    html += '<div class="会员档位区">';
+    var 档位们 = [];
+    for (var 名 in 方案) {
+      if (方案.hasOwnProperty(名)) 档位们.push(名);
+    }
+    for (var i = 0; i < 档位们.length; i++) {
+      var 档 = 档位们[i];
+      var 信 = 方案[档];
+      // 推荐档位：年付
+      var 推荐 = (档 === "年付");
+      html +=
+        '<div class="会员档位' + (推荐 ? ' 推荐' : '') + '" data-档位="' + 档 + '">' +
+        (推荐 ? '<span class="档位推荐标">最划算</span>' : '') +
+        '<span class="档位名">' + 档 + '</span>' +
+        '<span class="档位价">¥' + 信.价格 + '</span>' +
+        '<span class="档位天数">' + 信.天数 + ' 天</span>' +
+        '</div>';
+    }
+    html += '</div>';
+
+    // ---- 底部 CTA ----
+    html +=
+      '<button type="button" class="会员开通主按钮" id="会员开通主按钮">' +
+      (是会员 ? '续费 / 换方案' : '立即开通会员') + '</button>' +
+      '<p class="会员警示">⚠️ 模拟支付：未发生真实扣款，激活码仅在本地有效</p>';
+
     区.innerHTML = html;
 
-    var 按钮们 = 区.querySelectorAll(".方案选按钮");
-    for (var i = 0; i < 按钮们.length; i++) {
-      (function (btn) {
-        btn.addEventListener("click", function () {
-          var 名 = btn.getAttribute("data-方案");
-          var 码 = window.会员系统.生成激活码(名);
-          显示激活码(名, 码);
+    // 绑定档位点击 → 显示激活码
+    var 档位钮们 = 区.querySelectorAll(".会员档位");
+    for (var j = 0; j < 档位钮们.length; j++) {
+      (function (el) {
+        el.addEventListener("click", function () {
+          var 档 = el.getAttribute("data-档位");
+          // 选中态
+          var 全部 = 区.querySelectorAll(".会员档位");
+          for (var k = 0; k < 全部.length; k++) 全部[k].classList.remove("选中");
+          el.classList.add("选中");
+          var 码 = window.会员系统.生成激活码(档);
+          显示激活码(档, 码);
         });
-      })(按钮们[i]);
+      })(档位钮们[j]);
+    }
+
+    // 底部主按钮 → 选第一个档位（月付）
+    var 主钮 = 取元素("会员开通主按钮");
+    if (主钮) {
+      主钮.addEventListener("click", function () {
+        var 第一档 = 档位们[0];
+        var 码 = window.会员系统.生成激活码(第一档);
+        显示激活码(第一档, 码);
+      });
     }
   }
 
