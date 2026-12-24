@@ -117,25 +117,55 @@ print("4c. 视图层是否把角色画进房间")
 检查("视图层有 动作 下拉", "像素小窝动作" in 反馈源, True)
 
 print()
-print("4d. 走路控制（方向键 / WASD / 屏幕方向键）")
-检查("视图层有移动函数（移动）", "function 移动" in 反馈源, True)
-检查("视图层有 夹位置（边界限制）", "function 夹位置" in 反馈源, True)
-检查("视图层挂键盘监听（keydown）", "keydown" in 反馈源, True)
-检查("支持方向键（ArrowUp）", "ArrowUp" in 反馈源, True)
-检查("支持 WASD（w/s/a/d）", "键 === \"w\"" in 反馈源, True)
-检查("有屏幕方向键（键上/键下/键左/键右）",
-     all(k in 反馈源 for k in ["键上", "键下", "键左", "键右"]), True)
-检查("有步长常量", "步长" in 反馈源, True)
-检查("移动会夹在房间内（最大X/最大Y）",
-     "最大X" in 反馈源 and "最大Y" in 反馈源, True)
+print("4c2. 动作下拉只放完整连贯动作（走路/挥手中间帧不塞进下拉）")
+import re
+
+动作块 = re.search(r"var 动作列表 = \[(.*?)\];", 数据源, re.S)
+检查("数据层定义了 动作列表", 动作块 is not None, True)
+动作文本 = 动作块.group(1) if 动作块 else ""
+检查("动作下拉含 站立 / 挥手 / 微笑 / 坐姿",
+     all(f'键: "{k}"' in 动作文本 for k in ["stand", "wave", "smile", "sit"]), True)
+检查("动作下拉不再出现「走路」单帧选项", "走路" in 动作文本, False)
+检查("动作下拉不再把挥手A/B拆成单独静态选项", "挥手A" in 动作文本 or "挥手B" in 动作文本, False)
+检查("视图层 动作选项 遍历 动作列表 而非单帧数组",
+     "数据.动作列表" in 反馈源 and "r.帧.length" not in (re.search(r"function 动作选项.*?\n  \}", 反馈源, re.S).group(0) if re.search(r"function 动作选项.*?\n  \}", 反馈源, re.S) else ""), True)
+检查("挥手动作是连贯往返序列 [3, 4, 5, 4]", "序列: [3, 4, 5, 4]" in 数据源, True)
+检查("微笑动作是连贯序列 [1, 2]", "序列: [1, 2]" in 数据源, True)
 
 print()
-print("4e. 点击角色会笑")
-检查("视图层有 找笑帧", "function 找笑帧" in 反馈源, True)
-检查("找笑帧按「笑」字匹配", 'indexOf("笑")' in 反馈源, True)
-检查("绑定了角色点击事件", 'addEventListener("click"' in 反馈源, True)
-检查("笑 1.2 秒后恢复（1200）", "1200" in 反馈源, True)
-检查("有 笑帧 状态", "笑帧" in 反馈源, True)
+print("4d. 走路控制（方向键 / WASD / 屏幕方向键，连贯走路帧 + 连续位移）")
+检查("视图层有移动函数（移动）", "function 移动" in 反馈源, True)
+检查("视图层有 夹位置（边界限制）", "function 夹位置" in 反馈源, True)
+检查("视图层挂键盘监听（keydown + keyup 松键即停）",
+     "keydown" in 反馈源 and "keyup" in 反馈源, True)
+检查("支持方向键（ArrowUp）", "ArrowUp" in 反馈源, True)
+检查("支持 WASD（w/s/a/d）", '键 === "w"' in 反馈源, True)
+检查("有屏幕方向键（键上/键下/键左/键右）",
+     all(k in 反馈源 for k in ["键上", "键下", "键左", "键右"]), True)
+检查("有行走速度常量（按时间推进，不瞬移）", "var 行走速度 = " in 反馈源, True)
+检查("有主循环 requestAnimationFrame", "requestAnimationFrame" in 反馈源, True)
+检查("按住按键集合驱动连续走路", "按键集合" in 反馈源, True)
+检查("移动时播放 走路动画 序列且只含走路三帧",
+     "走路动画 = { 序列: [6, 7, 8, 7]" in 数据源 and "数据.走路动画.序列" in 反馈源, True)
+检查("走路时更新角色帧 设角色帧", "function 设角色帧" in 反馈源, True)
+检查("移动会夹在房间内（最大X/最大Y）",
+     "最大X" in 反馈源 and "最大Y" in 反馈源, True)
+检查("支持点地面走过去（绑定点击地面 + 规划路径）",
+     "function 绑定点击地面" in 反馈源 and "规划路径" in 反馈源, True)
+检查("走路帧已预载避免切帧卡顿", "function 预载角色帧" in 反馈源, True)
+
+print()
+print("4e. 点击角色微笑或挥手回应（连贯动画，不是定格笑）")
+检查("视图层有点人回应函数（点角色回应）", "function 点角色回应" in 反馈源, True)
+检查("点人回应在 挥手 / 微笑 两种之间交替",
+     '"wave"' in 反馈源 and '"smile"' in 反馈源 and "下次挥手" in 反馈源, True)
+检查("回应动作含连贯挥手序列与连贯微笑序列",
+     all(k in 数据源 for k in ["挥手回应", "微笑回应", "序列: [3, 4, 5, 4, 3, 4, 5, 4]", "序列: [2, 1, 2, 1, 2, 1]"]), True)
+检查("回应有头顶小气泡（像素角色气泡）", "像素角色气泡" in 反馈源, True)
+检查("回应播完自动结束回待机动作（结束回应）", "function 结束回应" in 反馈源, True)
+检查("绑定了角色点击事件并阻止冒泡（点人不触发点地走路）",
+     'addEventListener("click"' in 反馈源 and "stopPropagation()" in 反馈源, True)
+检查("旧版定格 1.2 秒定时器已移除（window.笑帧定时器）", "window.笑帧定时器" in 反馈源, False)
 
 print()
 print("4g. 角色尺寸（放大到 150 宽）")
@@ -143,6 +173,55 @@ print("4g. 角色尺寸（放大到 150 宽）")
 检查("视图层 角色高 = 223（318×472 比例）", "var 角色高 = 223;" in 反馈源, True)
 样式源 = (根 / "样式.css").read_text(encoding="utf-8")
 检查("样式 .像素角色 宽度 = 150px", "width: 150px" in 样式源, True)
+检查("样式 .像素角色 可点击（pointer-events: auto）",
+     "pointer-events: auto" in 样式源 and "pointer-events: none" not in re.search(r"\.像素角色 \{.*?\}", 样式源, re.S).group(0), True)
+检查("样式含气泡与落点圈样式", "像素角色气泡" in 样式源 and "像素落点圈" in 样式源, True)
+
+print()
+print("4h. 黄色区域行走范围（脚底落点限制在手绘黄线框出的地面多边形内）")
+区域块 = re.search(r"var 行走区域 = \[(.*?)\];", 数据源, re.S)
+检查("数据层定义了 行走区域 多边形", 区域块 is not None, True)
+多边形 = [(int(a), int(b)) for a, b in re.findall(r"\[(\d+),\s*(\d+)\]", 区域块.group(1) if 区域块 else "")]
+
+
+def 点在内(x, y):
+    n = len(多边形)
+    for i in range(n):
+        ax, ay = 多边形[i]
+        bx, by = 多边形[(i + 1) % n]
+        dx, dy = bx - ax, by - ay
+        l2 = dx * dx + dy * dy
+        t = 0 if l2 <= 1e-9 else max(0.0, min(1.0, ((x - ax) * dx + (y - ay) * dy) / l2))
+        qx, qy = ax + t * dx, ay + t * dy
+        if ((x - qx) ** 2 + (y - qy) ** 2) ** 0.5 <= 0.8:
+            return True
+    内 = False
+    j = n - 1
+    for i in range(n):
+        xi, yi = 多边形[i]
+        xj, yj = 多边形[j]
+        if (yi > y) != (yj > y):
+            交x = xi + (y - yi) * (xj - xi) / (yj - yi)
+            if x < 交x:
+                内 = not 内
+        j = i
+    return 内
+
+
+检查("行走多边形顶点数 >= 10", len(多边形) >= 10, True)
+检查("初始站位脚底在黄色区域内（地毯上）", 点在内(416 + 75, 316 + 218), True)
+检查("床上点不可站（不踩床）", 点在内(200, 360), False)
+检查("墙上点不可站（不走上墙）", 点在内(500, 150), False)
+检查("床头柜上点不可站", 点在内(50, 440), False)
+检查("衣柜柜体点不可站", 点在内(390, 340), False)
+检查("椅子座位上点不可站", 点在内(726, 460), False)
+检查("盆栽盆体点不可站", 点在内(905, 485), False)
+检查("地毯中部点可站", 点在内(490, 480), True)
+检查("衣柜前空地可站", 点在内(480, 395), True)
+检查("小地垫左下点可站", 点在内(90, 525), True)
+检查("视图层夹位置调用 数据.夹到行走区（键盘也限黄区内）", "数据.夹到行走区" in 反馈源, True)
+检查("数据层纯函数含 点在多边形内 / 夹到行走区 / 规划路径",
+     all(f"function {k}" in 数据源 for k in ["点在多边形内", "夹到行走区", "规划路径"]), True)
 检查("角色初始位置站在大圆地毯上（x=416, y=316）", "var 位置 = { x: 416, y: 316 }" in 反馈源, True)
 检查("默认摆位返回空数组（家具内置在整屋房间背景图中，不再叠加单品）", "function 默认摆位() {\n    return [];" in 数据源, True)
 
