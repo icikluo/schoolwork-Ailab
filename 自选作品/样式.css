@@ -1694,3 +1694,541 @@ button {
 .场景快捷动作钮:hover {
   background: var(--绿-浅); border-color: var(--绿-边); transform: translateY(-1px);
 }
+
+/* ==========================================================================
+ * 2D 像素小窝 · 全站统一画风主题层（奶油墙 / 暖木棕描边 / 鼠尾草绿 / 金币黄）
+ * 说明：只在本文件末尾做层叠覆盖，原规则完整保留；侧栏由贴边深绿长块改为悬浮圆角木牌。
+ * ========================================================================== */
+
+:root {
+  --纸底: #F6ECDA;
+  --卡白: #FFFDF7;
+  --绿-深: #4B6A2B;
+  --绿-主: #82B465;
+  --绿-中: #9CCB80;
+  --绿-浅: #EDF5E4;
+  --绿-边: #CFE3BC;
+  --边框: #E8D3AE;
+  --边框-深: #C99B62;
+  --文字: #4E3826;
+  --文字-淡: #8A7258;
+  --黄-底: #FFF6DE;
+  --黄-边: #E6C680;
+  --黄-字: #7A5512;
+  --棕-深: #5B3E26;
+  --木-棕: #8B5E34;
+  --木-描边: #6E4B2A;
+  --木-浅: #F3E3C6;
+  --金币黄: #F5C95B;
+  --圆角: 20px;
+  --圆角-小: 12px;
+  /* 标题与大数字改用圆润字体，贴近 Q 版像素插画的圆萌感（变量名保留兼容旧引用） */
+  --衬线: "Yuanti SC", "YouYuan", "幼圆", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --无衬线: "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+  --侧栏宽: 232px;
+}
+
+body {
+  background-color: var(--纸底);
+  background-image:
+    linear-gradient(45deg, rgba(190, 142, 82, 0.045) 25%, transparent 25%, transparent 75%, rgba(190, 142, 82, 0.045) 75%),
+    linear-gradient(45deg, rgba(190, 142, 82, 0.045) 25%, transparent 25%, transparent 75%, rgba(190, 142, 82, 0.045) 75%);
+  background-size: 24px 24px;
+  background-position: 0 0, 12px 12px;
+  color: var(--文字);
+}
+
+a { color: #6E9449; }
+
+/* ---------- 左侧栏：脱离屏幕边缘的奶油木牌圆角悬浮侧栏 ---------- */
+.侧栏 {
+  width: var(--侧栏宽);
+  margin: 18px 0 18px 18px;
+  top: 18px;
+  height: calc(100vh - 36px);
+  align-self: flex-start;
+  position: sticky;
+  padding: 20px 14px 16px;
+  border-radius: 26px;
+  background: linear-gradient(180deg, #FFF8EB 0%, #FCEFD9 56%, #F6E4C6 100%);
+  border: 2px solid #C99A62;
+  box-shadow:
+    0 6px 0 rgba(164, 113, 58, 0.20),
+    0 16px 30px rgba(122, 80, 36, 0.10),
+    inset 0 2px 0 #FFFFFF;
+  color: var(--棕-深);
+  gap: 14px;
+}
+.侧栏::-webkit-scrollbar { width: 6px; }
+.侧栏::-webkit-scrollbar-thumb { background: rgba(164, 113, 58, .28); border-radius: 999px; }
+
+.侧栏品牌 { padding: 2px 8px 0; gap: 5px; }
+.品牌名 {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: .06em;
+  color: var(--棕-深);
+}
+.品牌名:hover { color: #7A542B; }
+.品牌副 {
+  align-self: flex-start;
+  font-size: 10.5px;
+  letter-spacing: .06em;
+  font-weight: 600;
+  color: #7E5B32;
+  background: #F3E0B9;
+  border: 1px solid #E2C68E;
+  padding: 2px 9px;
+  border-radius: 999px;
+}
+
+.侧栏目标 {
+  padding: 11px 13px;
+  border: 2px dashed #D9B580;
+  border-radius: 18px;
+  background: rgba(255, 253, 247, 0.88);
+  box-shadow: 0 3px 0 rgba(196, 148, 88, .10);
+}
+.侧栏目标标签 { color: #9A764C; font-weight: 600; }
+.侧栏目标值 b { color: var(--棕-深); font-weight: 800; font-size: 26px; }
+.侧栏目标值 small { color: #9A764C; }
+.侧栏今日 {
+  margin-top: 7px;
+  padding-top: 6px;
+  border-top: 1.5px dashed #EAD3AC;
+  color: #8C6B45;
+}
+
+/* 侧栏金币钱包卡（由 金币充值.js 注入） */
+.侧栏金币卡 {
+  padding: 10px 11px 11px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #FFF4D0 0%, #FBE19E 100%);
+  border: 2px solid #DFA93E;
+  box-shadow: 0 4px 0 #CF9833, inset 0 1.5px 0 rgba(255, 255, 255, .85);
+}
+.侧栏金币上行 {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 6px; margin-bottom: 8px; padding: 0 2px;
+}
+.侧栏金币名 { font-size: 12px; font-weight: 700; color: #7A5010; }
+.侧栏金币数 {
+  font-size: 20px; font-weight: 800; color: #5B3608;
+  font-variant-numeric: tabular-nums; line-height: 1.1;
+}
+.侧栏金币按钮排 { display: flex; gap: 6px; }
+.侧栏金币充值钮, .侧栏金币测试钮 {
+  flex: 1; padding: 5px 4px; font: inherit; font-size: 12px; font-weight: 700;
+  border-radius: 11px; cursor: pointer; line-height: 1.4;
+  transition: transform .12s ease, filter .12s ease;
+}
+.侧栏金币充值钮 {
+  background: #C98B45; color: #FFFDF7;
+  border: 1.5px solid #A66C2D; box-shadow: 0 2px 0 #8C5620;
+}
+.侧栏金币充值钮:hover { filter: brightness(1.07); }
+.侧栏金币测试钮 {
+  background: #FFFDF6; color: #6E4A14;
+  border: 1.5px solid #D8A647; box-shadow: 0 2px 0 #D8A647;
+}
+.侧栏金币测试钮:hover { background: #FFF6DB; }
+.侧栏金币充值钮:active, .侧栏金币测试钮:active { transform: translateY(2px); box-shadow: none; }
+
+.导航组名 { color: #9B7B54; font-weight: 700; letter-spacing: .12em; margin-top: 10px; }
+.导航项 {
+  border-radius: 14px;
+  padding: 9px 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #6A4B2E;
+  border: 1.5px solid transparent;
+  transition: background .16s ease, color .16s ease, transform .16s ease, box-shadow .16s ease;
+}
+.导航项:hover {
+  background: rgba(232, 192, 124, 0.24);
+  color: #4B3018;
+  transform: translateX(2px);
+}
+.导航项.选中 {
+  background: linear-gradient(180deg, #C6E5AF 0%, #A6D38D 100%);
+  color: #2F4E1C;
+  border-color: #83B365;
+  font-weight: 700;
+  box-shadow: 0 3px 0 #72A058, inset 0 1px 0 rgba(255,255,255,.6);
+}
+.侧栏底注 { color: #9C7E5A; font-size: 10.5px; line-height: 1.6; }
+
+/* 侧栏会员卡融入奶油木牌 */
+.会员卡 {
+  background: #FFF9EC;
+  border: 2px solid #E2C38D;
+  border-radius: 18px;
+  box-shadow: 0 3px 0 rgba(196, 148, 88, .16);
+  margin-top: 2px;
+  color: var(--文字);
+}
+.会员卡标题 { color: var(--棕-深); }
+.会员开通按钮, .会员确认激活按钮, .会员手动按钮 {
+  background: #8BC070; border: 1.5px solid #5E8B46; border-radius: 9px;
+  color: #FFFDF8; font-weight: 600; box-shadow: 0 2px 0 #5E8B46;
+}
+.会员开通按钮:hover, .会员确认激活按钮:hover, .会员手动按钮:hover { background: #7CB261; }
+.会员开通按钮 { display: block; width: 100%; padding: 6px 8px; white-space: nowrap; }
+.会员取消按钮, .会员关闭按钮 {
+  border: 1.5px solid #D8B888; border-radius: 9px; background: #FFFDF8; color: var(--棕-深);
+}
+.会员手动输入 { border: 1.5px solid #D8B888; border-radius: 8px; background: #FFFDF8; color: var(--文字); }
+
+/* ---------- 顶栏：奶油暖木毛玻璃条 + 木牌胶囊 ---------- */
+.页面顶栏 {
+  background: rgba(255, 249, 236, 0.92);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-bottom: 2px solid #E4C898;
+}
+.页面标题组 h1 { color: var(--棕-深); font-weight: 800; font-size: 22px; }
+.页面标题组 p { color: #8E7152; }
+.顶栏目标 {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: #FFF7E4;
+  border: 2px solid #D8B078;
+  border-radius: 999px;
+  padding: 5px 15px;
+  box-shadow: 0 3px 0 rgba(188, 138, 76, 0.18);
+  color: #7A5834;
+  font-weight: 600;
+}
+.顶栏目标 b { color: var(--棕-深); font-weight: 800; }
+
+/* 顶栏金币胶囊（小窝页 #顶栏等级 内，点击可打开充值弹窗） */
+#顶栏金币 {
+  display: inline-block;
+  background: linear-gradient(180deg, #FFE59A, #F7CE63);
+  color: #6E4510;
+  border: 1.5px solid #D9A43B;
+  border-radius: 999px;
+  padding: 3px 11px;
+  margin-left: 8px;
+  font-weight: 800;
+  font-size: 12px;
+  line-height: 1.4;
+  cursor: pointer;
+  box-shadow: 0 2px 0 #C48D2B;
+  transition: transform .15s ease;
+}
+#顶栏金币:hover { transform: translateY(-1px) scale(1.05); }
+
+/* ---------- 卡片、标题、按钮、输入框 ---------- */
+.卡片 {
+  background: var(--卡白);
+  border: 2px solid #E4CAA0;
+  border-radius: 20px;
+  box-shadow: 0 4px 0 rgba(190, 142, 82, 0.14);
+}
+.卡片 h2 { color: var(--棕-深); font-weight: 700; }
+.卡片 > h2 { border-bottom: 2px dashed #EFDCBC; }
+
+.主按钮 {
+  background: linear-gradient(180deg, #9BCC80, #84B867);
+  color: #FFFEF9;
+  border: 2px solid #669448;
+  border-radius: 12px;
+  box-shadow: 0 3px 0 #58823D;
+  font-weight: 700;
+  padding: 8px 18px;
+  transition: transform .12s ease, box-shadow .12s ease, background .12s ease;
+}
+.主按钮:hover {
+  background: linear-gradient(180deg, #A8D68E, #8EC272);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 0 #58823D;
+}
+.主按钮:active { transform: translateY(2px); box-shadow: 0 1px 0 #58823D; }
+
+.次按钮 {
+  background: #FFF8EA;
+  color: #6B4A2B;
+  border: 2px solid #D8B585;
+  border-radius: 12px;
+  box-shadow: 0 3px 0 #EAD2AA;
+  font-weight: 600;
+}
+.次按钮:hover { background: #FFF2D6; border-color: #C99B62; }
+
+input, select {
+  border: 2px solid #DFC498;
+  border-radius: 10px;
+  background: #FFFDF8;
+  color: var(--文字);
+}
+input:focus, select:focus {
+  border-color: #8FBF73;
+  box-shadow: 0 0 0 3px rgba(143, 191, 115, 0.2);
+  outline: none;
+}
+textarea { border-color: #DFC498; background: #FFFDF8; color: var(--文字-淡); }
+
+.进度条 { background: #F5E9D2; border: 1px solid #EAD6B5; height: 11px; }
+.进度填充 { background: linear-gradient(90deg, #9CCB80, #82B465); }
+
+.目标结果 { background: #EEF6E5; border: 2px solid #D4E6BF; border-radius: 14px; }
+.说明列表 li::marker { color: #C98B45; }
+
+/* ---------- 弹窗统一像素木牌质感 ---------- */
+.会员弹窗 {
+  background: rgba(75, 50, 25, 0.38);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
+.会员弹窗内容 {
+  background: #FFFDF7;
+  border: 2px solid #C99A62;
+  border-radius: 22px;
+  box-shadow: 0 8px 0 rgba(140, 92, 42, .22), 0 24px 50px rgba(80, 50, 20, .25);
+  padding: 22px;
+}
+.会员弹窗标题 { color: var(--棕-深); font-weight: 800; font-size: 20px; }
+.会员方案 {
+  border: 2px solid #E8D2AC; border-radius: 14px; background: #FFF9EE; padding: 12px;
+}
+.会员方案:hover { border-color: #B5D697; }
+.方案名 { color: var(--棕-深); }
+.方案价 { color: #C97922; }
+.方案选按钮 { background: #8BC070; border-radius: 9px; font-weight: 600; }
+.会员关闭按钮 { border-radius: 10px; }
+
+/* ---------- 场景商店统一暖木画风 ---------- */
+.场景商店 {
+  border-radius: 20px;
+  border: 2px solid #E3C79C;
+  background: #FFF8EA;
+}
+.场景商店标题 { color: var(--棕-深); font-size: 17px; }
+.场景金币胶囊 {
+  background: linear-gradient(180deg, #FFF0C2, #FBE09A);
+  border: 2px solid #E0B24C; color: #6E4710; border-radius: 999px;
+  box-shadow: 0 2px 0 #D8A647;
+}
+.场景赚币按钮, .场景充值按钮 {
+  border-radius: 999px; padding: 6px 13px; font: inherit; font-size: 12px; font-weight: 700;
+  cursor: pointer; transition: transform .14s ease, background .14s ease;
+}
+.场景赚币按钮 {
+  background: #FFFDF7; color: #6B4B2E; border: 2px solid #D8B585;
+}
+.场景赚币按钮:hover { background: #FFF2D6; border-color: #C99B62; }
+.场景充值按钮 {
+  background: linear-gradient(180deg, #F8D477, #EFB94B); color: #5B3608;
+  border: 2px solid #D39B2A; box-shadow: 0 2px 0 #BE8622;
+}
+.场景充值按钮:hover { transform: translateY(-1px); filter: brightness(1.04); }
+.场景卡 {
+  border: 2px solid #E4CAA0;
+  border-radius: 18px;
+  box-shadow: 0 4px 0 rgba(190, 142, 82, .12);
+}
+.场景卡:hover { border-color: #A9D18C; transform: translateY(-3px); box-shadow: 0 7px 0 rgba(190, 142, 82, .14); }
+.场景卡.使用中 { border-color: #82B465; box-shadow: 0 0 0 2px rgba(130, 180, 101, .2), 0 4px 0 rgba(130, 180, 101, .2); }
+.场景卡标题行 b { color: var(--棕-深); }
+.场景卡按钮 { border-radius: 11px; font-weight: 700; }
+.场景卡按钮.购买钮 { background: #8BC070; border: 2px solid #669448; box-shadow: 0 3px 0 #58823D; color: #FFFDF8; }
+.场景卡按钮.购买钮:hover { background: #9BCC80; border-color: #669448; }
+.场景卡按钮.进入钮 { background: #FFF8EA; color: #5E4225; border: 2px solid #D8B585; }
+.场景卡按钮.进入钮:hover { background: #FFF0D6; border-color: #C99B62; }
+.场景快捷动作钮 { border: 1.5px solid #D8B585; background: #FFFDF7; color: var(--棕-深); font-weight: 600; }
+.场景快捷动作钮:hover { background: #FFF2D6; border-color: #C99B62; }
+.当前场景服装签 { background: #EDF5E4; border: 1.5px solid #CFE3BC; color: #4B6A2B; }
+
+/* ---------- 金币充值弹窗（由 金币充值.js 创建） ---------- */
+.充值弹窗 {
+  position: fixed; inset: 0;
+  background: rgba(75, 50, 25, 0.42);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 10000; padding: 16px;
+}
+.充值弹窗[hidden] { display: none !important; }
+.充值弹窗内容 {
+  position: relative;
+  width: min(500px, 94vw); max-height: 88vh; overflow-y: auto;
+  background: linear-gradient(180deg, #FFFDF7 0%, #FFF8E9 100%);
+  border: 2.5px solid #C99A62;
+  border-radius: 24px;
+  padding: 22px 22px 20px;
+  box-shadow: 0 8px 0 rgba(140, 92, 42, .24), 0 26px 56px rgba(80, 50, 20, .3);
+}
+.充值弹窗头 { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.充值弹窗标题 { margin: 0; font-size: 21px; font-weight: 800; color: var(--棕-深); letter-spacing: .02em; }
+.充值弹窗关闭 {
+  width: 32px; height: 32px; border-radius: 10px; cursor: pointer;
+  border: 2px solid #D8B585; background: #FFF4DC; color: var(--棕-深);
+  font-size: 18px; line-height: 1; font-weight: 700;
+}
+.充值弹窗关闭:hover { background: #FCE5B8; }
+.充值余额卡 {
+  margin-top: 12px; padding: 12px 16px; border-radius: 18px;
+  background: linear-gradient(90deg, #FFF0C2, #FCE09A);
+  border: 2px solid #E0B24C; box-shadow: 0 3px 0 rgba(207, 152, 51, .28);
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+}
+.充值余额卡 span { font-size: 13px; font-weight: 700; color: #7A5010; }
+.充值余额卡 b { font-size: 26px; font-weight: 800; color: #5B3608; font-variant-numeric: tabular-nums; }
+.充值模拟标 {
+  font-size: 11px; font-weight: 700; color: #6E4B1B;
+  background: rgba(255, 253, 247, .8); border: 1px solid #E2BE68;
+  border-radius: 999px; padding: 3px 10px;
+}
+.充值小标题 {
+  margin: 16px 0 9px; font-size: 14px; font-weight: 800; color: var(--棕-深);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.充值小标题 small { font-size: 11px; font-weight: 500; color: var(--文字-淡); }
+.测试福利框 {
+  margin-top: 12px; padding: 12px 14px; border-radius: 18px;
+  background: #F2F9EA; border: 2px dashed #94C276;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+}
+.测试福利文案 { font-size: 12px; color: #4B6A2B; line-height: 1.5; }
+.测试福利文案 b { display: block; font-size: 14px; color: #365219; }
+.领999大按钮 {
+  padding: 10px 16px; border-radius: 14px; cursor: pointer; font: inherit;
+  font-size: 14px; font-weight: 800; color: #FFFDF7;
+  background: linear-gradient(180deg, #9BCC80, #7FB35F);
+  border: 2px solid #58823D; box-shadow: 0 4px 0 #476D32;
+  transition: transform .12s ease, box-shadow .12s ease; white-space: nowrap;
+}
+.领999大按钮:hover { filter: brightness(1.05); transform: translateY(-1px); box-shadow: 0 5px 0 #476D32; }
+.领999大按钮:active { transform: translateY(3px); box-shadow: 0 1px 0 #476D32; }
+
+.充值套餐网格 {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;
+}
+.充值套餐卡 {
+  position: relative; text-align: left; cursor: pointer; font: inherit;
+  padding: 12px 13px; border-radius: 16px;
+  background: #FFFDF8; border: 2px solid #E3C79C;
+  box-shadow: 0 3px 0 rgba(190, 142, 82, .16);
+  transition: transform .14s ease, border-color .14s ease, box-shadow .14s ease;
+}
+.充值套餐卡:hover { border-color: #82B465; transform: translateY(-2px); box-shadow: 0 5px 0 rgba(130, 180, 101, .2); }
+.充值套餐卡.已选中 { border-color: #7FB35F; background: #F6FBF0; box-shadow: 0 0 0 3px rgba(127, 179, 95, .18); }
+.套餐币数 { font-size: 18px; font-weight: 800; color: var(--棕-深); display: block; }
+.套餐币数 small { font-size: 12px; font-weight: 600; color: #9A7B56; margin-left: 4px; }
+.套餐赠送签 {
+  display: block; width: fit-content; margin-top: 6px; font-size: 10.5px; font-weight: 700;
+  color: #A85B18; background: #FFF0D6; border-radius: 999px; padding: 2px 9px; line-height: 1.3;
+}
+.套餐价格行 { margin-top: 9px; display: flex; align-items: baseline; gap: 8px; }
+.套餐模拟价 { font-size: 16px; font-weight: 800; color: #C97922; }
+.套餐原价 { font-size: 11px; color: #B5A38C; text-decoration: line-through; }
+
+.充值自定义行 {
+  display: flex; gap: 8px; align-items: stretch; flex-wrap: wrap; margin-top: 4px;
+}
+.充值自定义输入 {
+  flex: 1; min-width: 120px; padding: 9px 12px; font: inherit; font-size: 13px;
+  border: 2px solid #D8B585; border-radius: 12px; background: #FFFDF8; color: var(--文字);
+}
+.充值自定义按钮 {
+  padding: 9px 16px; border-radius: 12px; cursor: pointer; font: inherit;
+  font-size: 13px; font-weight: 700; color: #5B3E26;
+  background: #FFF0C8; border: 2px solid #D8B05E; box-shadow: 0 3px 0 #C99B45;
+}
+.充值自定义按钮:hover { background: #FFE7AD; }
+
+.充值确认行 { margin-top: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.充值所选文案 { font-size: 12.5px; font-weight: 600; color: var(--文字-淡); }
+.充值支付大按钮 {
+  padding: 11px 20px; border-radius: 14px; cursor: pointer; font: inherit;
+  font-size: 14px; font-weight: 800; color: #FFFDF8;
+  background: linear-gradient(180deg, #D89B50, #C38338);
+  border: 2px solid #A66C2D; box-shadow: 0 4px 0 #8C5620;
+  transition: transform .12s ease, filter .12s ease;
+}
+.充值支付大按钮:hover { filter: brightness(1.06); }
+.充值支付大按钮:active { transform: translateY(2px); box-shadow: 0 2px 0 #8C5620; }
+.充值支付大按钮[disabled] { opacity: .65; cursor: wait; }
+
+.充值状态区 {
+  margin-top: 13px; padding: 10px 12px; border-radius: 14px;
+  background: #FFF9EE; border: 1.5px solid #EAD3AC;
+  font-size: 12.5px; color: var(--文字-淡); line-height: 1.55; min-height: 44px;
+}
+.充值状态区.成功 { background: #EEF8E6; border-color: #A6D38D; color: #365F1F; font-weight: 600; }
+.充值进度条 { height: 6px; border-radius: 99px; background: #F3E4C8; overflow: hidden; margin-top: 7px; }
+.充值进度条 i { display: block; height: 100%; width: 40%; background: linear-gradient(90deg, #F5C95B, #E5A935); border-radius: 99px; animation: 充值进度滑动 .7s ease-in-out infinite; }
+@keyframes 充值进度滑动 { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } }
+.充值警示 { margin: 10px 0 0; font-size: 11px; color: #A08565; text-align: center; }
+
+/* 金币跳动与撒金币特效 */
+.金币数值跳动 { animation: 金币数值弹跳 .45s ease; display: inline-block; }
+@keyframes 金币数值弹跳 {
+  0% { transform: scale(1); } 40% { transform: scale(1.24); color: #B87010; } 100% { transform: scale(1); }
+}
+.金币雨粒子 {
+  position: fixed; width: 20px; height: 20px; pointer-events: none; z-index: 10002;
+  display: flex; align-items: center; justify-content: center; font-size: 18px;
+  animation: 金币雨飞散 1.05s cubic-bezier(.2, .7, .3, 1) forwards;
+}
+@keyframes 金币雨飞散 {
+  0% { transform: translate(0, 0) scale(.5); opacity: 0; }
+  18% { opacity: 1; transform: translate(calc(var(--dx) * .25), -55px) scale(1.2); }
+  100% { transform: translate(var(--dx), var(--dy)) scale(.7) rotate(320deg); opacity: 0; }
+}
+
+/* 侧栏金币获取提示条 */
+.启动金币提示 {
+  position: fixed; right: 22px; bottom: 22px; z-index: 9998;
+  max-width: min(360px, 88vw);
+  background: #FFFDF6; border: 2.5px solid #DFA93E; border-radius: 20px;
+  box-shadow: 0 5px 0 #CF9833, 0 16px 34px rgba(90, 58, 20, .22);
+  padding: 13px 36px 13px 16px;
+  font-size: 13px; color: var(--棕-深); line-height: 1.55;
+  animation: 提示滑入 .3s ease;
+}
+.启动金币提示 b { color: #8C5A0B; }
+.启动金币提示关闭 {
+  position: absolute; right: 9px; top: 8px; width: 24px; height: 24px;
+  border: none; background: transparent; font-size: 16px; color: #9B7B54; cursor: pointer;
+}
+@keyframes 提示滑入 { from { transform: translateY(18px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* 2D 容器防撑宽：允许 flex/grid 子项收缩到 0，绝不被 960px 逻辑画布撑破窗口 */
+#主小窝卡片, #2D小窝面板, #像素小窝区, .二维外框 { min-width: 0; max-width: 100%; }
+
+/* ---------- 窄屏适配：侧栏仍是圆角横条，不贴满边缘 ---------- */
+@media (max-width: 900px) {
+  .侧栏 {
+    position: static;
+    width: calc(100% - 20px);
+    height: auto;
+    margin: 10px 10px 0;
+    top: auto;
+    border-radius: 22px;
+    padding: 12px 14px;
+    gap: 10px;
+  }
+  .侧栏目标 { border-radius: 14px; }
+  .侧栏金币卡 {
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 8px; padding: 8px 12px; border-radius: 14px;
+  }
+  .侧栏金币上行 { margin-bottom: 0; gap: 8px; }
+  .侧栏金币数 { font-size: 17px; }
+  .侧栏金币按钮排 { width: auto; flex: none; }
+  .侧栏金币充值钮, .侧栏金币测试钮 { padding: 4px 12px; }
+  .会员卡 { border-radius: 14px; }
+  .页面顶栏 { border-bottom: 2px solid #E4C898; }
+  .卡片 { border-radius: 18px; }
+  .充值弹窗内容 { padding: 18px 16px 16px; border-radius: 20px; }
+  .场景商店金币组 { flex-wrap: wrap; }
+  .场景商店 { padding: 12px 12px 10px; }
+}
+@media (max-width: 1024px) {
+  .场景卡网格 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+  .场景卡网格 { grid-template-columns: minmax(0, 1fr); }
+  .充值套餐网格 { grid-template-columns: minmax(0, 1fr); }
+}

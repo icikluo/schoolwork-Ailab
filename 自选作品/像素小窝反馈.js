@@ -1161,7 +1161,7 @@
     }
     if (r.结果 === "金币不足") {
       var 差 = r.价格 - r.剩余金币;
-      设商店提示("金币还差 " + 差 + " 币才能买「" + s.名 + "」：去左侧打卡赚金币（吃饭 +5/餐 · 喝水 +1/杯 · 运动 +8/次 · 每日达标再 +20）～", "警");
+      设商店提示("金币还差 " + 差 + " 币才能买「" + s.名 + "」：去左侧打卡赚金币（吃饭 +5/餐 · 喝水 +1/杯 · 运动 +8/次 · 每日达标再 +20）～ 也可点右侧「🪙 充值金币」免费领 999 测试币～", "警");
       弹提示("金币还差 " + 差 + " 币", "去左侧今日打卡赚金币，买场景还送专属服装！", "淡");
       显示气泡("还差 " + 差 + " 金币，我们一起去打卡攒一攒吧！", 2600);
       var 卡 = document.querySelector('[data-场景卡="' + 场景键 + '"]');
@@ -1387,6 +1387,7 @@
       '<div class="场景商店标题组"><b class="场景商店标题">🛍️ 场景商店</b>' +
       '<span class="场景商店副标">用打卡金币买新场景，送同画风专属服装 · 每个场景有不同互动</span></div>' +
       '<div class="场景商店金币组"><span class="场景金币胶囊">🪙 我的金币 <b id="商店金币数">' + 存.金币 + '</b> 币</span>' +
+      '<button type="button" class="场景充值按钮" data-场景操作="充值" title="模拟充值或免费领取 999 测试金币">🪙 充值金币</button>' +
       '<button type="button" class="场景赚币按钮" data-场景操作="赚币" title="查看怎么赚金币">去赚金币</button></div>' +
       '</div>' +
       '<div class="' + 初始提示类 + '" id="场景商店提示">' + 初始提示 + '</div>' +
@@ -1502,6 +1503,9 @@
         切换场景(键);
         设商店提示("已切换到「" + 当前场景(数据).名 + "」：" + 当前场景(数据).移动注, "日常");
       } else if (操作 === "赚币") 去左侧赚金币();
+      else if (操作 === "充值") {
+        if (window.金币充值 && window.金币充值.打开弹窗) window.金币充值.打开弹窗();
+      }
     });
 
     // 互动标记开关与标记点击（绑定在 #像素房间 上统一委托，避免被地面点击抢走）
@@ -1579,9 +1583,20 @@
     var 外 = 取元素("像素房间外框");
     var 房 = 取元素("像素房间");
     if (!外 || !房) return;
-    var 父 = 外.parentNode;
-    var 可用 = 父 ? 父.clientWidth : 房间宽;
-    if (!可用 || 可用 <= 0) return;
+    // 先把外框恢复 100% 基准宽，避免上次内联像素宽把父容器撑开后正反馈「越算越宽」
+    外.style.maxWidth = "100%";
+    外.style.width = "100%";
+    var 节点 = 外.parentNode;
+    var 可用 = 0;
+    while (节点 && 节点 !== document.body) {
+      if (节点.clientWidth > 0) {
+        var 样 = getComputedStyle(节点);
+        var 净宽 = 节点.clientWidth - (parseFloat(样.paddingLeft) || 0) - (parseFloat(样.paddingRight) || 0);
+        if (净宽 > 0) 可用 = (可用 > 0) ? Math.min(可用, 净宽) : 净宽;
+      }
+      节点 = 节点.parentNode;
+    }
+    if (可用 <= 0) 可用 = 外.clientWidth || 房间宽;
     var s = Math.min(1, 可用 / 房间宽);
     外.style.width = Math.round(房间宽 * s) + "px";
     外.style.height = Math.round(房间高 * s) + "px";

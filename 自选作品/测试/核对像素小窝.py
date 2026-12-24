@@ -327,6 +327,8 @@ print("6. 本次布局改版：2D/3D 切换 + 侧栏两块搬进左列 + 我的�
 检查("切 2D 时调用 像素小窝反馈.渲染2D小窝", "像素小窝反馈.渲染2D小窝()" in 养成页, True)
 检查("键盘只在 2D 面板可见时响应（隐藏时不抢方向键）", '区.closest("[hidden]")' in 反馈源, True)
 检查("2D 房间有等比缩放入口（左右分栏不挤压错位）", "function 适应房间宽度()" in 反馈源 and "适应房间宽度" in 反馈源, True)
+检查("2D 房间缩放防正反馈撑开（先恢复 100% 基准宽 + 容器 min-width:0）",
+     '外.style.width = "100%"' in 反馈源 and "#像素小窝区, .二维外框 { min-width: 0; max-width: 100%; }" in 样式源, True)
 检查("左列三个卡槽齐全（经验 / 任务 / 宠物）",
      all(k in 养成页 for k in ['id="小窝经验槽"', 'id="小窝任务槽"', 'id="我的宠物区"', 'id="我的宠物卡"']), True)
 检查("养成反馈把经验块放进小窝经验槽（不再插进侧栏）",
@@ -467,6 +469,80 @@ for 键, 名 in [("seaside", "海边"), ("study", "书房"), ("living", "客厅"
 检查("样式含互动动效类（动效-jump / 动效-sway / 动效-tilt）",
      all(k in 样式源 for k in [".动效-jump", ".动效-sway", ".动效-tilt"]), True)
 检查("养成.html 二维注说明已更新为场景商店玩法", "场景商店" in 养成页 and "场景商店可买海边" in 养成页, True)
+
+print()
+print("4k. 全站像素暖木画风 + 侧栏圆角悬浮移位 + 金币充值系统（模拟充值 / 999 测试币）")
+import json as _json
+import shutil as _shutil
+import subprocess as _subprocess
+
+充值文件 = 根 / "金币充值.js"
+检查("存在 金币充值.js", 充值文件.exists(), True)
+充值源 = 充值文件.read_text(encoding="utf-8") if 充值文件.exists() else ""
+检查("7 个页面全部引入 金币充值.js",
+     all('<script src="金币充值.js"></script>' in (根 / n).read_text(encoding="utf-8")
+         for n in ["index.html", "目标.html", "食谱.html", "计划.html", "记录.html", "训练.html", "养成.html"]), True)
+
+检查("侧栏保留契约类名 class=\"侧栏\" 与目标 id",
+     '<aside class="侧栏">' in 养成页 and 'id="侧栏目标"' in 养成页 and 'id="侧栏今日"' in 养成页, True)
+# 检查追加在末尾的主题层 .侧栏 规则（取最后一次出现的完整块）
+侧栏块们 = re.findall(r"\.侧栏\s*\{([^}]+)\}", 样式源)
+尾侧栏块 = next((b for b in reversed(侧栏块们) if "100vh - 36px" in b), "")
+检查("末尾主题层 .侧栏 为大圆角（border-radius: 26px）", "border-radius: 26px" in 尾侧栏块, True)
+检查("末尾主题层 .侧栏 向内移位留白（margin: 18px 0 18px 18px）", "margin: 18px 0 18px 18px" in 尾侧栏块, True)
+检查("末尾主题层 .侧栏 高度脱离满屏（height: calc(100vh - 36px)）", "height: calc(100vh - 36px)" in 尾侧栏块, True)
+检查("侧栏不再是深墨绿满铺背景（末尾块背景为暖奶油浅木渐变）",
+     "linear-gradient(180deg, #FFF8EB" in 尾侧栏块 and "#27500A" not in 尾侧栏块, True)
+检查("主题层含像素奶油底纹、圆角卡片、暖木按钮与顶栏金币胶囊",
+     all(k in 样式源 for k in ["#F6ECDA", "border: 2px solid #E4CAA0", "#顶栏金币", "box-shadow: 0 3px 0 #58823D"]), True)
+
+检查("场景商店头部有 充值金币 按钮（data-场景操作=\"充值\"）",
+     'data-场景操作="充值"' in 反馈源 and "🪙 充值金币" in 反馈源, True)
+检查("场景商店点击 充值 调起 金币充值.打开弹窗",
+     '操作 === "充值"' in 反馈源 and "金币充值.打开弹窗" in 反馈源, True)
+检查("充值脚本含侧栏钱包卡与 领999 快捷按钮",
+     "侧栏金币卡" in 充值源 and "侧栏一键999钮" in 充值源, True)
+检查("充值脚本含 首次启动送999 标记与 领999测试金币 按钮",
+     "食谱搭配-测试启动金币999已发" in 充值源 and "领999测试金币按钮" in 充值源, True)
+检查("充值弹窗有 [hidden] 隐藏样式且标注不扣真钱",
+     ".充值弹窗[hidden] { display: none !important; }" in 样式源 and "未扣真钱" in 充值源, True)
+检查("充值后广播 StorageEvent 同步内存存档（防覆盖）", "StorageEvent(\"storage\"" in 充值源, True)
+
+_node = _shutil.which("node") or r"C:\Users\34445\.workbuddy\binaries\node\versions\22.23.4-6\node.exe"
+if Path(_node).exists():
+    _node代码 = """
+global.window = {};
+require(process.argv[1]);
+const g = window.金币充值;
+const 原 = { 版本: 1, 金币: 10, 已购: ['2D场景:seaside'], 宠物: { 名字: '奶糖', 亲密度: 40, 种类: '猫' }, 经验: 123 };
+const 后 = g.计算加金币后存档(原, 999);
+const 补足少 = g.计算补足金币后存档({ 金币: 2 }, 999);
+const 补足以多 = g.计算补足金币后存档({ 金币: 1200 }, 999);
+const 空对象补足 = g.计算补足金币后存档(null, 999);
+const 结果 = {
+  加币: 后.金币,
+  不改入参: 原.金币 === 10,
+  已购保留: 后.已购.length === 1 && 后.已购[0] === '2D场景:seaside' && 后.已购 !== 原.已购,
+  宠物经验保留: 后.宠物.名字 === '奶糖' && 后.宠物.亲密度 === 40 && 后.经验 === 123,
+  负增量忽略: g.计算加金币后存档({ 金币: 50 }, -100).金币,
+  补足少: 补足少.金币,
+  补足以多: 补足以多.金币,
+  空对象补足: 空对象补足.金币,
+  元转币: [g.元转金币(10), g.元转金币(6.5), g.元转金币(-2), g.元转金币('abc')],
+  套餐档数: g.充值套餐.length
+};
+console.log(JSON.stringify(结果));
+"""
+    _跑 = _subprocess.run([_node, "-e", _node代码, str(充值文件)], capture_output=True, text=True, encoding="utf-8")
+    _结果 = _json.loads(_跑.stdout.strip()) if _跑.returncode == 0 and _跑.stdout.strip() else {}
+    检查("Node 纯函数：加金币 10+999=1009 且不改动入参", (_结果.get("加币"), _结果.get("不改入参")), (1009, True))
+    检查("Node 纯函数：保留已购/宠物亲密度/经验字段", (_结果.get("已购保留"), _结果.get("宠物经验保留")), (True, True))
+    检查("Node 纯函数：负增量忽略、补足到 999（多于不扣、空档补 999）",
+         (_结果.get("负增量忽略"), _结果.get("补足少"), _结果.get("补足以多"), _结果.get("空对象补足")),
+         (50, 999, 1200, 999))
+    检查("Node 纯函数：元转金币换算与套餐档数", (_结果.get("元转币"), _结果.get("套餐档数")), ([100, 65, 0, 0], 4))
+else:
+    检查("Node 可用以跑充值纯函数单测", False, True)
 
 print()
 print("=" * 52)
