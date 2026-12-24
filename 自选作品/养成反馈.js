@@ -295,23 +295,26 @@
 
   function 注入() {
     var 侧栏 = document.querySelector(".侧栏");
-    // 小窝页的任务区在正文里（手机质感的组件）；
-    // v2.0：**经验块与任务块都只在「我的小窝」页显示**，其他页面的侧栏不再出现
-    // （用户反馈：首页侧栏的 Lv.3 / 今日任务 太占位，且与「我的小窝」里的功能重复）
+    // v2.0：**经验块与任务块都只在「我的小窝」页显示**（现在位于小窝左列卡片，不在侧栏），
+    // 其他页面的侧栏不出现这两块（避免首页侧栏太占位）
     var 在小窝页 = document.body.getAttribute("data-页面") === "小窝";
-    if (侧栏 && 在小窝页 && !取元素("养成经验块")) {
-      var 块 = 造经验块();
-      var 目标块 = 侧栏.querySelector(".侧栏目标");
-      if (目标块 && 目标块.nextSibling) 侧栏.insertBefore(块, 目标块.nextSibling);
-      else 侧栏.appendChild(块);
+    // v2.0 调整：小窝页的两块（Lv 经验块、今日任务块）不再塞进左侧深绿侧栏，
+    // 而是放进小窝页面左列的卡槽 #小窝经验槽 / #小窝任务槽（用户手绘布局 1、2 格）。
+    var 经验槽 = 取元素("小窝经验槽");
+    var 任务槽 = 取元素("小窝任务槽");
+    if (在小窝页 && 经验槽) {
+      var 块 = 取元素("养成经验块");
+      if (!块) { 块 = 造经验块(); 经验槽.appendChild(块); }
+      else if (块.parentNode !== 经验槽) 经验槽.appendChild(块);
     }
-    if (侧栏 && 在小窝页 && !取元素("养成任务块")) {
-      var 任务 = document.createElement("div");
-      任务.className = "侧栏养成 任务块";
-      任务.id = "养成任务块";
-      var 经验块 = 取元素("养成经验块");
-      if (经验块 && 经验块.nextSibling) 侧栏.insertBefore(任务, 经验块.nextSibling);
-      else 侧栏.appendChild(任务);
+    if (在小窝页 && 任务槽) {
+      var 任务 = 取元素("养成任务块");
+      if (!任务) {
+        任务 = document.createElement("div");
+        任务.id = "养成任务块";
+        任务槽.appendChild(任务);
+      } else if (任务.parentNode !== 任务槽) 任务槽.appendChild(任务);
+      任务.className = "侧栏养成 任务块 任务浅";
     }
     if (!取元素("养成胶囊")) {
       var 胶囊 = 造胶囊();

@@ -94,6 +94,7 @@
     位置.y = pos.y;
 
     var html =
+      '<div class="像素房间外框" id="像素房间外框" style="width:' + 房间宽 + 'px;height:' + 房间高 + 'px;overflow:hidden;margin:0 auto;position:relative">' +
       '<div class="像素房间" id="像素房间">' +
       '<img class="像素房间背景" src="' + 背景 + '" alt="像素小窝背景" />';
 
@@ -125,7 +126,7 @@
         ' style="left:' + 位置.x + 'px;top:' + 位置.y + 'px" />';
     }
 
-    html += '</div>';
+    html += '</div></div>';
 
     // 控制条：卧室主题 / 角色 / 动作（整屋背景固定，去掉失效的配色/墙纸下拉）
     html += '<div class="像素控制">' +
@@ -166,6 +167,35 @@
 
     // 键盘监听（只挂一次）
     挂键盘();
+    适应房间宽度();
+  }
+
+  // 左列搬进三格卡片后，右侧宽度常小于 960：把 960×596 的逻辑房间整体等比缩放，
+  // 保证整屋背景与绝对定位的角色（150px 宽）始终按同一比例缩放、不漂移错位。
+  function 适应房间宽度() {
+    var 外 = 取元素("像素房间外框");
+    var 房 = 取元素("像素房间");
+    if (!外 || !房) return;
+    var 父 = 外.parentNode;
+    var 可用 = 父 ? 父.clientWidth : 房间宽;
+    if (!可用 || 可用 <= 0) return;
+    var s = Math.min(1, 可用 / 房间宽);
+    外.style.width = Math.round(房间宽 * s) + "px";
+    外.style.height = Math.round(房间高 * s) + "px";
+    房.style.width = 房间宽 + "px";
+    房.style.height = 房间高 + "px";
+    房.style.maxWidth = "none";
+    房.style.transformOrigin = "top left";
+    房.style.transform = s < 0.999 ? "scale(" + s + ")" : "none";
+  }
+
+  window.addEventListener("resize", 适应房间宽度);
+
+  // 观察父容器宽度变化（左右分栏、窗口缩放），自动重新计算缩放
+  if (typeof ResizeObserver !== "undefined") {
+    var 容器观察器 = new ResizeObserver(function () { 适应房间宽度(); });
+    var 小窝父框 = 取元素("像素小窝区");
+    if (小窝父框) 容器观察器.observe(小窝父框);
   }
 
   // ---------- 移动 ----------
@@ -209,8 +239,10 @@
       var t = 事件.target;
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" ||
                 t.tagName === "SELECT")) return;
-      // 只有 2D 小窝区在页面里才响应
-      if (!取元素("像素小窝区")) return;
+      // 只有 2D 小窝区可见（当前切在 2D 模式）才响应，切回 3D 时不抢方向键
+      var 区 = 取元素("像素小窝区");
+      if (!区) return;
+      if ((区.closest && 区.closest("[hidden]")) || 区.offsetParent === null) return;
 
       var 键 = 事件.key;
       var dx = 0, dy = 0;
@@ -324,7 +356,8 @@
   window.像素小窝反馈 = {
     渲染2D小窝: 渲染2D小窝,
     移动: 移动,
-    夹位置: 夹位置
+    夹位置: 夹位置,
+    适应房间宽度: 适应房间宽度
   };
 
   function 初始化() {
