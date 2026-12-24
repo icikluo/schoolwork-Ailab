@@ -113,7 +113,7 @@ print()
 print("4c. 视图层是否把角色画进房间")
 检查("视图层用 找角色", "找角色" in 反馈源, True)
 检查("视图层有 像素角色 元素", "像素角色" in 反馈源, True)
-检查("视图层有 角色 下拉", "像素小窝角色" in 反馈源, True)
+检查("原房间下方控制区已改为场景商店（小窝场景商店）", "小窝场景商店" in 反馈源 and "场景商店列表" in 反馈源, True)
 检查("视图层有 动作 下拉", "像素小窝动作" in 反馈源, True)
 
 print()
@@ -293,7 +293,8 @@ print("4f. 新房主题（v2.0：30 件单品 + 1 套房间）")
      all(k in 数据源 for k in ['"床_bed"', '"衣柜（补全版）_wardrobe"', '"书架（补全版）_bookshelf"', '"大圆地毯（完整无遮挡）_round_rug"']), True)
 检查("视图层用 卧室家具路径", "卧室家具路径" in 反馈源, True)
 检查("视图层有 主题 下拉", "像素小窝主题" in 反馈源, True)
-检查("视图层有 主题选项", "function 主题选项" in 反馈源, True)
+检查("场景商店卡片遍历 场景商店列表（奶油卧室/海边/书房/客厅）",
+     "场景商店列表" in 反馈源 and "场景卡片HTML" in 反馈源, True)
 检查("新房主题在数据层（奶油小窝）", "奶油小窝" in 数据源, True)
 检查("旧家具键已从数据层移除（book_stack/cat/chair）",
      all(k not in 数据源 for k in ['"book_stack"', '"cat"', '"chair"']), True)
@@ -338,6 +339,134 @@ print("6. 本次布局改版：2D/3D 切换 + 侧栏两块搬进左列 + 我的�
      all(k in 养成页 for k in ["宠物气泡", "台词库", "function 说新台词", "跟我聊聊天"]), True)
 检查("宠物卡在页面加载时即渲染", "画宠物();\n    var 上次日" in 养成页, True)
 检查("定义了会员变化刷新钩子 window.刷新会员相关", "window.刷新会员相关 = function" in 养成页, True)
+
+print()
+print("4j. 场景商店（卖海边/书房/客厅、同画风不同服装与专属互动、客厅有宠物、金币购买）")
+import json
+import struct
+
+
+def png尺寸(路径):
+    if not 路径.exists():
+        return None
+    with open(路径, "rb") as f:
+        头 = f.read(24)
+    if len(头) < 24 or 头[:8] != b"\x89PNG\r\n\x1a\n":
+        return None
+    return struct.unpack(">II", 头[16:24])
+
+
+商店素材根 = 素材 / "场景商店"
+场景文件表 = {
+    "海边": ["背景.png", "站立.png", "走路1.png", "走路2.png", "走路3.png", "踏浪.png", "海螺.png", "椰子.png"],
+    "书房": ["背景.png", "站立.png", "走路1.png", "走路2.png", "走路3.png", "找书.png", "读写.png", "看书.png"],
+    "客厅": ["背景.png", "站立.png", "走路1.png", "走路2.png", "走路3.png", "抱猫.png", "热可可.png", "逗猫.png"],
+    "宠物": ["猫_坐.png", "猫_开心.png", "猫_玩.png"],
+}
+for 目录名, 文件列 in 场景文件表.items():
+    缺 = [f for f in 文件列 if not (商店素材根 / 目录名 / f).exists()]
+    检查(f"场景素材 {目录名} {len(文件列)} 张 PNG 全部存在", len(缺), 0)
+
+检查("三张新场景背景尺寸与卧室一致（1536×954）",
+     all(png尺寸(商店素材根 / d / "背景.png") == (1536, 954) for d in ["海边", "书房", "客厅"]), True)
+角色帧文件全 = [商店素材根 / d / f for d in ["海边", "书房", "客厅"] for f in 场景文件表[d] if f != "背景.png"]
+检查("三套服装共 21 张人物帧尺寸统一为 318×472（与绿发女孩同规格）",
+     all(png尺寸(p) == (318, 472) for p in 角色帧文件全), True)
+
+for 键 in ["bedroom", "seaside", "study", "living"]:
+    检查(f"场景商店列表含场景键 {键}", f'键: "{键}"' in 数据源, True)
+for 价格对 in ["价格: 20", "价格: 45", "价格: 60"]:
+    检查(f"场景商店定价含 {价格对}", 价格对 in 数据源, True)
+检查("客厅场景标记有宠物（有宠物: true，宠物名 小橘）", "有宠物: true" in 数据源 and "小橘" in 数据源, True)
+检查("数据层含纯函数 结算购买场景 / 是否拥有场景 / 场景标记前缀",
+     all(k in 数据源 for k in ["function 结算购买场景(", "function 是否拥有场景(", "场景已购前缀"]), True)
+检查("数据层不碰 localStorage（购买持久化由视图层负责）", "localStorage" not in 数据源, True)
+检查("数据层含场景寻路查询 找场景互动点 / 找场景互动按键",
+     "function 找场景互动点(" in 数据源 and "function 找场景互动按键(" in 数据源, True)
+
+# 各新场景行走多边形与互动脚点校验（纯 Python 复算，与数据层同规则）
+def 解析点组(文本):
+    return [(int(a), int(b)) for a, b in re.findall(r"\[(\d+),\s*(\d+)\]", 文本)]
+
+
+# 精确按顶层场景对象切分：用括号平衡找 键: "seaside"/"study"/"living" 所在对象
+def 取对象文本(键):
+    锚 = '键: "' + 键 + '"'
+    位 = 数据源.find(锚)
+    if 位 < 0:
+        return ""
+    左 = 数据源.rfind("{", 0, 位)
+    深 = 0
+    i = 左
+    while i < len(数据源):
+        if 数据源[i] == "{":
+            深 += 1
+        elif 数据源[i] == "}":
+            深 -= 1
+            if 深 == 0:
+                return 数据源[左:i + 1]
+        i += 1
+    return ""
+
+
+for 键, 名 in [("seaside", "海边"), ("study", "书房"), ("living", "客厅")]:
+    文 = 取对象文本(键)
+
+    def 取数组(起点字):
+        p = 文.find(起点字)
+        if p < 0:
+            return ""
+        始 = 文.find("[", p)
+        深 = 0
+        for j in range(始, len(文)):
+            if 文[j] == "[":
+                深 += 1
+            elif 文[j] == "]":
+                深 -= 1
+                if 深 == 0:
+                    return 文[始:j + 1]
+        return ""
+
+    行多边形 = 解析点组(取数组("行走区域:"))
+    初脚 = re.search(r"初始脚点: \{ x: (\d+), y: (\d+) \}", 文)
+    初脚在内 = bool(初脚) and 点在区域(int(初脚.group(1)), int(初脚.group(2)), 行多边形)
+    检查(f"{名} 初始脚点在可行走多边形内（多边形 {len(行多边形)} 顶点）", 初脚在内 and len(行多边形) >= 10, True)
+
+    脚点全 = re.findall(r"(?:脚点|上下脚点): \{ x: (\d+), y: (\d+) \}", 文)
+    全在内 = all(点在区域(int(x), int(y), 行多边形) for x, y in 脚点全)
+    检查(f"{名} 全部互动脚点/上下脚点都在可行走区内（{len(脚点全)} 个点）", bool(脚点全) and 全在内, True)
+    动作数 = len(re.findall(r'互动: "', 文))
+    检查(f"{名} 动作列表提供 3 个专属互动项", 动作数, 3)
+    检查(f"{名} 有专属服装名与 3 个互动说明", "服装名:" in 文 and len(re.findall(r'"点', 文)) >= 3, True)
+
+检查("客厅抱猫互动加亲密度字段存在（加亲密度）", "加亲密度" in 取对象文本("living"), True)
+检查("数据层有 场景帧路径 / 场景宠物帧路径 / 场景背景路径",
+     all(f"function {k}(" in 数据源 for k in ["场景帧路径", "场景宠物帧路径", "场景背景路径"]), True)
+
+# 视图层商店与互动实现
+检查("视图层有 切换场景 / 购买场景 / 触发场景互动 / 刷新商店面板 函数",
+     all(f"function {k}(" in 反馈源 for k in ["切换场景", "购买场景", "触发场景互动", "刷新商店面板"]), True)
+检查("购买走数据层纯函数 结算购买场景（不自己乱改金币规则）", "结算购买场景" in 反馈源, True)
+检查("购买写入 localStorage 已购 与 金币 并广播 StorageEvent 同步养成.html 内存存档",
+     "localStorage.setItem" in 反馈源 and "StorageEvent" in 反馈源 and "通知存档外部刷新" in 反馈源, True)
+检查("未拥有场景点击切换时不偷换（是否拥有场景 守卫）",
+     "数据.是否拥有场景(场景键, 存.已购)" in 反馈源, True)
+检查("金币不足有提示与抖动反馈（金币不足 + 抖动提醒）", "金币不足" in 反馈源 and "抖动提醒" in 反馈源, True)
+检查("房间点击地面优先判 找场景互动点 触发专属互动",
+     "数据.找场景互动点(当前场景键, lx, ly)" in 反馈源, True)
+检查("房间上的互动小标记（.像素互动标）绑定了点击触发，不是只画不能点",
+     'closest(".像素互动标")' in 反馈源 and 'getAttribute("data-互动标")' in 反馈源, True)
+检查("视图层有点小橘猫抱猫入口（像素场景猫 + living_cat）", "像素场景猫" in 反馈源 and "living_cat" in 反馈源, True)
+检查("视图层有点人回应兼容新场景点人回应表（场景.点人回应 / s.点人回应）", "点人回应" in 反馈源, True)
+检查("行走多边形按当前场景传入（夹位置 / 算路径队列到 使用 当前行走多边形）",
+     "当前行走多边形(数据)" in 反馈源, True)
+检查("切回 3D 不响应键盘（面板可见 用 区.closest(\"[hidden]\")）", '区.closest("[hidden]")' in 反馈源, True)
+
+检查("样式含场景商店与场景卡样式", ".场景商店" in 样式源 and ".场景卡" in 样式源 and ".场景卡网格" in 样式源, True)
+检查("样式含小橘猫、粒子与互动标记样式", ".像素宠物猫" in 样式源 and ".像素粒子" in 样式源 and ".像素互动标" in 样式源, True)
+检查("样式含互动动效类（动效-jump / 动效-sway / 动效-tilt）",
+     all(k in 样式源 for k in [".动效-jump", ".动效-sway", ".动效-tilt"]), True)
+检查("养成.html 二维注说明已更新为场景商店玩法", "场景商店" in 养成页 and "场景商店可买海边" in 养成页, True)
 
 print()
 print("=" * 52)
