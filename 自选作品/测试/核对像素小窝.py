@@ -545,6 +545,43 @@ else:
     检查("Node 可用以跑充值纯函数单测", False, True)
 
 print()
+print("4l. 我的宠物立绘换成 2D 小窝同款 Q 版像素画风（猫/狗/兔 × 6 状态，共 18 张透明底立绘）")
+宠立绘目录 = 素材 / "我的宠物"
+宠状态列 = ["普通", "开心", "吃", "玩", "难过", "睡觉"]
+检查("我的宠物立绘目录存在", 宠立绘目录.exists(), True)
+宠文件列 = sorted(p.name for p in 宠立绘目录.glob("*.png")) if 宠立绘目录.exists() else []
+期望宠文件 = sorted(f"{种}_{态}.png" for 种 in ["猫", "狗", "兔"] for 态 in 宠状态列)
+检查("我的宠物立绘恰好 18 张且文件名一一对应", 宠文件列 == 期望宠文件, True)
+for 种 in ["猫", "狗", "兔"]:
+    头信息正确 = True
+    for 态 in 宠状态列:
+        fp = 宠立绘目录 / f"{种}_{态}.png"
+        if not fp.exists() or fp.stat().st_size < 6000:
+            头信息正确 = False
+            break
+        数据头 = fp.read_bytes()[:26]
+        if struct.unpack(">IIBB", 数据头[16:26]) != (320, 320, 8, 6):
+            头信息正确 = False
+            break
+    检查(f"{种} 6 张立绘均为非空 320×320 RGBA PNG（8bit 色彩类型6）", 头信息正确, True)
+检查("养成.html 定义 宠物立绘路径 并指向我的宠物目录",
+     "function 宠物立绘路径(" in 养成页 and '数据/像素小窝/我的宠物/' in 养成页, True)
+检查("宠物主形象改用 <img class=\"像素宠\"> 立绘（不再是 canvas 像素块）",
+     '<img class="像素宠"' in 养成页 and '<canvas class="像素宠"' not in 养成页, True)
+检查("旧 24×24 像素底稿/调色板/画像素精灵已移除",
+     all(k not in 养成页 for k in ["var 像素底稿", "var 像素调色板", "function 画像素精灵"]), True)
+检查("未领养时显示 2D 立绘预览领养卡（.领养立绘 + data-领养）",
+     'class="领养立绘"' in 养成页 and 'data-领养=' in 养成页, True)
+检查("桌面「我的伙伴」App 图标换成宠物立绘并随种类同步",
+     'id="桌面宠物图标"' in 养成页 and "function 同步桌面宠物图标(" in 养成页, True)
+检查("喂食 / 玩耍 / 说话互动按钮与逻辑保留",
+     all(k in 养成页 for k in ['data-动="喂食"', 'data-动="玩耍"', 'data-说话="1"', "function 做互动("]), True)
+检查("点宠物摸头回应（摸头状态 + 被摸头类 + 浮标）",
+     all(k in 养成页 for k in ["摸头状态", '"被摸头"', "宠物浮标"]), True)
+检查("选表情按互动/摸头/深夜睡觉/打卡心情切换 6 种立绘状态",
+     "function 选表情(" in 养成页 and all(f'"{态}"' in 养成页 for 态 in 宠状态列), True)
+
+print()
 print("=" * 52)
 print(f"通过 {通过} 项，失败 {失败} 项")
 print("=" * 52)
