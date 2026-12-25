@@ -44,32 +44,76 @@
     }
     .宠物空 { font-size: 13px; color: var(--文字-淡); line-height: 1.75; margin: 0; }
     .领养组 { display: flex; gap: 8px; margin-top: 12px; }
-    .领养组 button { flex: 1; padding: 9px 0; border-radius: var(--圆角-小); cursor: pointer;
-                     border: 1px solid var(--绿-边); background: var(--绿-浅); color: var(--绿-深); font: inherit; font-size: 13px; }
-    .领养组 button:hover { background: #DFEEC9; }
+    .领养组 button {
+      flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px;
+      padding: 8px 4px 9px; border-radius: 16px; cursor: pointer;
+      border: 2px solid #E8CFA6; background: linear-gradient(180deg, #FFFBF2 0%, #F8EBD2 100%);
+      color: #6B4423; font: inherit;
+      transition: transform .14s ease, border-color .14s ease, box-shadow .14s ease;
+    }
+    .领养组 button:hover {
+      background: linear-gradient(180deg, #FFFDF8 0%, #FBEFD7 100%);
+      border-color: #C99B62; transform: translateY(-2px); box-shadow: 0 4px 0 rgba(201, 155, 98, .25);
+    }
+    .领养立绘 { width: 84px; height: 84px; max-width: 100%; object-fit: contain; }
+    .领养名 { font-size: 13px; font-weight: 700; color: #6B4423; }
+    .领养签 { font-size: 10.5px; color: #9B7A54; line-height: 1.3; }
     .宠物头 { display: flex; align-items: center; gap: 8px; }
     .宠物头像 { font-size: 30px; line-height: 1; }
     .宠物名 { font: inherit; font-size: 15px; font-weight: 600; color: var(--绿-深);
               border: 1px solid transparent; border-radius: 6px; padding: 2px 5px; width: 108px; background: transparent; }
     .宠物名:hover, .宠物名:focus { border-color: var(--边框-深); background: var(--卡白); outline: none; }
-    /* 像素宠物 */
-    .像素舞台 { display: flex; justify-content: center; padding: 10px 0 4px; }
-    .像素宠 {
-      width: 192px; height: 192px; image-rendering: pixelated;
-      background: linear-gradient(180deg, #D3E9F8 0%, #D3E9F8 60%, #C4E5C5 60%, #B4DFB2 100%);
-      border-radius: 24px;
+    /* 2D 小窝画风宠物立绘：透明底 PNG + 暖奶油圆形舞台柔光底 */
+    .像素舞台 {
+      position: relative; display: flex; justify-content: center; align-items: center;
+      width: 100%; max-width: 248px; height: 216px; margin: 4px auto 8px; padding: 0;
+      border-radius: 24px; overflow: hidden; cursor: pointer;
+      background:
+        radial-gradient(ellipse 54% 9% at 50% 93.5%, rgba(150, 106, 58, .22) 0%, rgba(150, 106, 58, 0) 100%),
+        radial-gradient(circle at 50% 34%, #FFFDF8 0%, #FDF2DC 62%, #F4E1BC 100%);
+      border: 2px solid #E9CFA4;
+      box-shadow: inset 0 -5px 0 rgba(201, 155, 98, .14), 0 3px 0 rgba(201, 155, 98, .12);
     }
-    /* 互动动画：吃=左右摇摆着嚼，玩=原地蹦跳 */
+    .像素宠 {
+      width: 208px; height: 208px; object-fit: contain; display: block;
+      position: relative; z-index: 1; background: transparent; border: none; border-radius: 0;
+      animation: 宠物呼吸 3.2s ease-in-out infinite;
+    }
+    .像素宠:hover { filter: brightness(1.03) drop-shadow(0 3px 5px rgba(180, 130, 70, .22)); }
+    .宠物浮标 {
+      position: absolute; z-index: 2; top: 10px; right: 14px; font-size: 21px; line-height: 1;
+      pointer-events: none; opacity: 0; transition: opacity .15s ease;
+    }
+    .像素舞台[data-表情="睡觉"] .宠物浮标 { opacity: 1; animation: 浮标飘 2.4s ease-in-out infinite; }
+    .像素舞台.互动中 .宠物浮标, .像素舞台.被摸头 .宠物浮标 { opacity: 1; animation: 浮标跳 .6s ease-in-out infinite; }
+    /* 互动动画：吃=点头咀嚼摇摆，玩=蹦跳，摸头=开心左右摇 */
     .像素舞台.互动中 .像素宠 { animation: 宠蹦跳 .5s ease-in-out infinite; }
-    .像素舞台.互动中[data-动="吃"] .像素宠 { animation: 宠嚼动 .38s ease-in-out infinite; }
+    .像素舞台.互动中[data-动="吃"] .像素宠 { animation: 宠嚼动 .34s ease-in-out infinite; }
+    .像素舞台.被摸头 .像素宠 { animation: 宠摸头摇 .36s ease-in-out infinite; }
+    @keyframes 宠物呼吸 {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-2px); }
+    }
     @keyframes 宠嚼动 {
-      0%, 100% { transform: translateY(0) rotate(0deg); }
-      30% { transform: translateY(-3px) rotate(-4deg); }
-      70% { transform: translateY(-3px) rotate(4deg); }
+      0%, 100% { transform: translateY(0) rotate(0deg) scaleY(1); }
+      30% { transform: translateY(2px) rotate(-3deg) scaleY(.97); }
+      70% { transform: translateY(-2px) rotate(3deg) scaleY(1); }
     }
     @keyframes 宠蹦跳 {
       0%, 100% { transform: translateY(0); }
-      45%, 60% { transform: translateY(-14px); }
+      45%, 60% { transform: translateY(-13px); }
+    }
+    @keyframes 宠摸头摇 {
+      0%, 100% { transform: rotate(-5deg) translateY(-3px); }
+      50% { transform: rotate(5deg) translateY(-7px); }
+    }
+    @keyframes 浮标飘 {
+      0%, 100% { transform: translateY(0); opacity: .85; }
+      50% { transform: translateY(-5px); opacity: 1; }
+    }
+    @keyframes 浮标跳 {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-4px) scale(1.12); }
     }
     .亲密条 { height: 7px; border-radius: 99px; background: var(--绿-浅, #F2EFE4); overflow: hidden; margin: 8px 2px 2px; }
     .亲密条 i { display: block; height: 100%; border-radius: 99px;
@@ -197,7 +241,8 @@
     .应用图标:active .应用图 { transform: scale(0.94); }
     .应用图标[data-面板="任务"] .应用图 { background: linear-gradient(160deg, #7FB2E5, #4A6D9A); }
     .应用图标[data-面板="换装"] .应用图 { background: linear-gradient(160deg, #F2A2B6, #D96A8A); }
-    .应用图标[data-面板="宠物"] .应用图 { background: linear-gradient(160deg, #A3CF8F, #6E9B5E); }
+    .应用图标[data-面板="宠物"] .应用图 { background: linear-gradient(160deg, #FFF6E2, #F1D6A8); border: 2px solid rgba(255,255,255,.75); }
+    .应用图宠物立绘 { width: 68px; height: 68px; object-fit: contain; display: block; }
     .应用图标[data-面板="存档"] .应用图 { background: linear-gradient(160deg, #B79BE0, #7E5BB8); }
     .应用图标[data-面板="食谱"] .应用图 { background: linear-gradient(160deg, #F2C75C, #D99A2B); }
     .应用图标[data-面板="动作"] .应用图 { background: linear-gradient(160deg, #E89A7B, #C25E3F); }
@@ -308,12 +353,12 @@
       color: #6A5222; font-size: 12.5px; line-height: 1.6; min-height: 38px;
     }
     .宠物气泡 b { font-weight: 600; margin-right: 3px; }
-    .我的宠物卡 .像素舞台 { padding: 2px 0 4px; }
-    .我的宠物卡 .像素宠 {
-      width: 124px; height: 124px; border-radius: 18px; cursor: pointer;
-      transition: transform .15s ease;
-    }
-    .我的宠物卡 .像素宠:hover { transform: scale(1.04); }
+    .我的宠物卡 .像素舞台 { max-width: 232px; height: 204px; margin: 2px auto 8px; }
+    .我的宠物卡 .像素宠 { width: 192px; height: 192px; }
+    .我的宠物卡 .领养组 { gap: 6px; margin-top: 10px; }
+    .我的宠物卡 .领养立绘 { width: 62px; height: 62px; }
+    .我的宠物卡 .领养名 { font-size: 12px; }
+    .我的宠物卡 .领养签 { display: none; }
     .我的宠物卡 .宠物名 { width: 86px; font-size: 14px; }
     .我的宠物卡 .宠物头 { gap: 6px; flex-wrap: wrap; }
     .我的宠物卡 .互动钮 { font-size: 12px; padding: 7px 5px; }
@@ -456,7 +501,7 @@
                 <span class="应用图">🎨</span><span class="应用名">换装间</span>
               </button>
               <button type="button" class="应用图标" data-面板="宠物" aria-label="打开宠物">
-                <span class="应用图">🐱</span><span class="应用名">我的伙伴</span>
+                <span class="应用图"><img class="应用图宠物立绘" id="桌面宠物图标" src="数据/像素小窝/我的宠物/猫_普通.png" alt=""></span><span class="应用名">我的伙伴</span>
               </button>
               <button type="button" class="应用图标" data-面板="存档" aria-label="打开存档">
                 <span class="应用图">💾</span><span class="应用名">存档柜</span>
@@ -1298,157 +1343,29 @@
       return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
     }
 
-    // ---------- 像素宠物（手绘 24×24 精灵） ----------
-    // 每个字符是一个「像素」，渲染到画布时放大 8 倍（24×8=192），image-rendering: pixelated 保持硬边
-    var 像素调色板 = {
-      "猫": { k: "#4A3626", b: "#E8A25C", d: "#C97F3D", w: "#FFF4E3", p: "#E8837E", y: "#5B84B8" },
-      "狗": { k: "#4A3626", b: "#B98A5E", d: "#8F6239", w: "#FFF4E3", p: "#E8837E", y: "#E4574C" },
-      "兔": { k: "#6B5A4E", b: "#F5EFE6", d: "#D9CFC0", w: "#FFFFFF", p: "#F2A9B8", y: "#7FAE6A" }
+    // ---------- 我的宠物立绘（2D 小窝同款 Q 版像素插画风，透明底 PNG） ----------
+    // 每种 6 个状态：普通 / 开心 / 吃 / 玩 / 难过 / 睡觉，统一 320×320 画布、底边贴同一条地面线
+    var 宠物立绘目录 = "数据/像素小窝/我的宠物/";
+    var 宠物表情表 = { "普通": true, "开心": true, "吃": true, "玩": true, "难过": true, "睡觉": true };
+    var 宠物介绍 = {
+      "猫": { 标签: "🐱 小猫", 签: "琥珀眼小橘" },
+      "狗": { 标签: "🐶 小狗", 签: "焦糖垂耳汪" },
+      "兔": { 标签: "🐰 小兔", 签: "蝴蝶结奶兔" }
     };
-var 像素底稿 = {
-      "猫": [
-        "........................",
-        "....k..............k....",
-        "...kbk............kbk...",
-        "...kbpk..........kpbk...",
-        "..kbbpk..........kpbbk..",
-        "..kbbbpk........kpbbbk..",
-        ".kbbbbbbbbbbbbbbbbbbbbk.",
-        ".kdbbbbbbbbbbbbbbbbbbdk.",
-        ".kdbbbbbbbbbbbbbbbbbbdk.",
-        ".kdbbbbbbbbbbbbbbbbbbdk.",
-        ".kdbbbbbbbbbbbbbbbbbbdk.",
-        ".kdbbbbbbbbbbbbbbbbbbdk.",
-        ".kdbbbbbbbbbbbbbbbbbbdk.",
-        ".kdbbbbbbbbbbbbbbbbbbdk.",
-        "..kbbbbbbbbbbbbbbbbbbkbk",
-        "...kbbbbbbbbbbbbbbbbk.bk",
-        "..kbbbbbbwwwwwwbbbbbbkbk",
-        "..kbbbbbbwwwwwwbbbbbbkdk",
-        "..kbbbbbbwwwwwwbbbbbbkbk",
-        "...kbbbbbwwwwwwbbbbbk.bk",
-        "...kbbkwwkbbbbkwwkbbk.k.",
-        "...kbbkkkkbbbbkkkkbbk...",
-        "........................",
-        "........................"
-      ],
-      "狗": [
-        "........................",
-        "........................",
-        "....kbbbbbbbbbbbbbbk....",
-        "...kbbbbbbbbbbbbbbbbk...",
-        "kdkdbbbbbbbbbbbbbbbbdkdk",
-        "kdkdbbbbbbbbbbbbbbbbdkdk",
-        "kdkdbbbbbbbbbbbbbbbbdkdk",
-        "kdkdbbbbbbbbbbbbbbbbdkdk",
-        "kdkdbbbbbbbbbbbbbbbbdkdk",
-        "kdkdbbbbbbbbbbbbbbbbdkdk",
-        "kdkdbbbbbbbbbbbbbbbbdkdk",
-        "kdkdbbbbbwwwwwwbbbbbdkdk",
-        "kdkdbbbbbwwwwwwbbbbbdkdk",
-        ".k.kbbbbbwwwwwwbbbbbk.k.",
-        "..kbbbbbbbwwwwbbbbbbbk..",
-        "..kyyyyyyyywwyyyyyyyyk..",
-        "..kbbbbbbwwwwwwbbbbbbk..",
-        "..kbbbbbbwwwwwwbbbbbbk..",
-        "..kbbbbbbwwwwwwbbbbbbk..",
-        "...kbbbbbwwwwwwbbbbbk...",
-        "...kbbkwwkbbbbkwwkbbk...",
-        "...kbbkkkkbbbbkkkkbbk...",
-        "........................",
-        "........................"
-      ],
-      "兔": [
-        "........................",
-        ".....kk..........kk.....",
-        "....kppk........kppk....",
-        "....kppk........kppk....",
-        "....kbpk........kpbk....",
-        "....kbbk........kbbk....",
-        "...kbbbbk......kbbbbk...",
-        "..kbbbbbbbbbbbbbbbbbbk..",
-        ".kbbbbbbbbbbbbbbbbbbbbk.",
-        ".kbbbbbbbbbbbbbbbbbbbbk.",
-        ".kbbbbbbbbbbbbbbbbbbbbk.",
-        ".kbbbbbbbbbbbbbbbbbbbbk.",
-        "kbbbbbbbbbbbbbbbbbbbbbbk",
-        "kbbbbbbbbbbbbbbbbbbbbbbk",
-        ".kbbbbbbbbbbbbbbbbbbbbk.",
-        ".kdbbbbbbbbbbbbbbbbbbbk.",
-        "..kbbbbbbwwwwwwbbbbbbk..",
-        "..kbbbbbbwwwwwwbbbbbbk..",
-        "..kbbbbbbwwwwwwbbbbbbk..",
-        "...kbbbbbwwwwwwbbbbbk...",
-        "...kbbkwwkbbbbkwwkbbk...",
-        "...kbbkkkkbbbbkkkkbbk...",
-        "........................",
-        "........................"
-      ]
-    };
-    // 表情叠层：在底稿上再点几个像素（x, y, 调色板键），三只宠物共用同一套脸位
-// 表情叠层：在底稿上再点几个像素（x, y, 调色板键），三只宠物共用同一套脸位
-    // 大眼睛 2×3 带白高光；开心/玩是 ^ ^ 眯眼 + 腮红 + 张嘴笑
-    var 表情像素 = {
-      "普通": [[5,9,"k"],[6,9,"w"],[5,10,"k"],[6,10,"k"],[5,11,"k"],[6,11,"k"],
-              [17,9,"k"],[18,9,"w"],[17,10,"k"],[18,10,"k"],[17,11,"k"],[18,11,"k"],
-              [11,12,"p"],[12,12,"p"],[11,13,"k"],[12,13,"k"]],
-      "开心": [[4,11,"k"],[5,10,"k"],[6,11,"k"],[16,11,"k"],[17,10,"k"],[18,11,"k"],
-               [3,12,"p"],[4,12,"p"],[19,12,"p"],[20,12,"p"],
-               [9,13,"k"],[14,13,"k"],[10,13,"p"],[11,13,"p"],[12,13,"p"],[13,13,"p"],
-               [10,14,"k"],[11,14,"k"],[12,14,"k"],[13,14,"k"]],
-      "难过": [[5,10,"k"],[6,10,"k"],[5,11,"k"],[6,11,"k"],
-               [17,10,"k"],[18,10,"k"],[17,11,"k"],[18,11,"k"],
-               [4,12,"w"],[19,12,"w"],
-               [11,12,"p"],[12,12,"p"],
-               [10,14,"k"],[11,13,"k"],[12,13,"k"],[13,14,"k"]],
-      "睡觉": [[4,10,"k"],[5,10,"k"],[6,10,"k"],[16,10,"k"],[17,10,"k"],[18,10,"k"],
-               [11,12,"p"],[12,12,"p"],[11,13,"k"],[12,13,"k"],
-               [19,0,"k"],[20,0,"k"],[21,0,"k"],[20,1,"k"],[19,2,"k"],[20,2,"k"],[21,2,"k"]],
-      "吃":   [[5,9,"k"],[6,9,"w"],[5,10,"k"],[6,10,"k"],[5,11,"k"],[6,11,"k"],
-               [17,9,"k"],[18,9,"w"],[17,10,"k"],[18,10,"k"],[17,11,"k"],[18,11,"k"],
-               [9,12,"k"],[10,12,"k"],[11,12,"k"],[12,12,"k"],[13,12,"k"],[14,12,"k"],
-               [8,13,"k"],[9,13,"p"],[10,13,"p"],[11,13,"p"],[12,13,"p"],[13,13,"p"],[14,13,"p"],[15,13,"k"],
-               [9,14,"k"],[10,14,"k"],[11,14,"k"],[12,14,"k"],[13,14,"k"],[14,14,"k"]],
-      "嚼":   [[5,9,"k"],[6,9,"w"],[5,10,"k"],[6,10,"k"],[5,11,"k"],[6,11,"k"],
-               [17,9,"k"],[18,9,"w"],[17,10,"k"],[18,10,"k"],[17,11,"k"],[18,11,"k"],
-               [3,12,"p"],[4,12,"p"],[19,12,"p"],[20,12,"p"],
-               [11,12,"p"],[12,12,"p"],[11,13,"k"],[12,13,"k"]],
-      "玩":   [[4,11,"k"],[5,10,"k"],[6,11,"k"],[16,11,"k"],[17,10,"k"],[18,11,"k"],
-               [3,12,"p"],[4,12,"p"],[19,12,"p"],[20,12,"p"],
-               [9,13,"k"],[14,13,"k"],[10,13,"p"],[11,13,"p"],[12,13,"p"],[13,13,"p"],
-               [10,14,"k"],[11,14,"k"],[12,14,"k"],[13,14,"k"]]
-    };
-    // 互动道具（喂食出现食碗，玩耍出现毛线球），画在精灵前面
-// 互动道具（喂食出现食碗，玩耍出现毛线球），画在精灵前面
-    var 道具像素 = {
-      "碗": [[6,19,"w"],[7,19,"w"],[8,19,"w"],[9,19,"w"],
-             [5,20,"k"],[6,20,"y"],[7,20,"y"],[8,20,"y"],[9,20,"y"],[10,20,"y"],[11,20,"y"],[12,20,"k"],
-             [5,21,"k"],[6,21,"y"],[7,21,"y"],[8,21,"y"],[9,21,"y"],[10,21,"y"],[11,21,"y"],[12,21,"k"],
-             [6,22,"k"],[7,22,"k"],[8,22,"k"],[9,22,"k"],[10,22,"k"],[11,22,"k"]],
-      "球": [[16,19,"y"],[17,19,"y"],[18,19,"y"],[19,19,"y"],
-             [15,20,"y"],[16,20,"y"],[17,20,"w"],[18,20,"y"],[19,20,"w"],[20,20,"y"],
-             [15,21,"y"],[16,21,"y"],[17,21,"y"],[18,21,"y"],[19,21,"y"],[20,21,"y"],
-             [16,22,"y"],[17,22,"y"],[18,22,"y"],[19,22,"y"]]
-    };
-
-    function 画像素精灵(canvas, 种类, 表情, 道具) {
-      var 笔 = canvas.getContext("2d");
-      var 色 = 像素调色板[种类] || 像素调色板["猫"];
-      var 底 = 像素底稿[种类] || 像素底稿["猫"];
-      笔.clearRect(0, 0, canvas.width, canvas.height);
-      function 点(x, y, c) { 笔.fillStyle = 色[c] || c; 笔.fillRect(x * 8, y * 8, 8, 8); }
-      底.forEach(function (行, y) {
-        for (var x = 0; x < 行.length; x++) if (行.charAt(x) !== ".") 点(x, y, 行.charAt(x));
-      });
-      (表情像素[表情] || 表情像素["普通"]).forEach(function (点组) { 点(点组[0], 点组[1], 点组[2]); });
-      if (道具 && 道具像素[道具]) 道具像素[道具].forEach(function (点组) { 点(点组[0], 点组[1], 点组[2]); });
+    function 宠物立绘路径(种类, 表情) {
+      var 种 = 宠物介绍[种类] ? 种类 : "猫";
+      var 表 = 宠物表情表[表情] ? 表情 : "普通";
+      return 宠物立绘目录 + 种 + "_" + 表 + ".png";
     }
 
-    // 当前该画什么表情：互动中 > 深夜睡觉 > 打卡心情
+    // 当前该显示哪张立绘：互动中 > 摸头开心 > 深夜睡觉 > 打卡心情
     var 互动状态 = { 类型: null, 到: 0 };
+    var 摸头状态 = { 到: 0 };
     function 选表情() {
-      if (互动状态.类型 === "吃") return "吃";
-      if (互动状态.类型 === "玩") return "玩";
+      var 现在 = performance.now();
+      if (互动状态.类型 === "吃" && 互动状态.到 > 现在) return "吃";
+      if (互动状态.类型 === "玩" && 互动状态.到 > 现在) return "玩";
+      if (摸头状态.到 > 现在) return "开心";
       var 时 = new Date().getHours();
       if (时 >= 23 || 时 < 7) return "睡觉";
       var 心 = 系统.宠物心情(读(键.每日, 系统.默认每日()), 存档, {}).心情;
@@ -1460,37 +1377,46 @@ var 像素底稿 = {
     function 亮像素宠物(根) {
       var 宠 = 存档.宠物;
       if (!宠) return;
-      var 道具 = 互动状态.类型 === "吃" ? "碗" : 互动状态.类型 === "玩" ? "球" : null;
+      var 现在 = performance.now();
+      var 在吃 = 互动状态.类型 === "吃" && 互动状态.到 > 现在;
+      var 在玩 = 互动状态.类型 === "玩" && 互动状态.到 > 现在;
+      var 在摸 = 摸头状态.到 > 现在 && !在吃 && !在玩;
       var 情 = 选表情();
-      // 嚼饭动画：张嘴 / 闭嘴两帧来回切
-      if (情 === "吃" && 互动帧) 情 = "嚼";
-      根.querySelectorAll("canvas.像素宠").forEach(function (c) {
-        画像素精灵(c, 宠.种类, 情, 道具);
+      根.querySelectorAll("img.像素宠").forEach(function (img) {
+        var src = 宠物立绘路径(宠.种类, 情);
+        if (img.getAttribute("src") !== src) img.setAttribute("src", src);
+        img.alt = (宠.名字 || 宠.种类) + "（2D 立绘）";
+        var 台 = img.closest(".像素舞台");
+        if (!台) return;
+        台.dataset.表情 = 情;
+        var 动 = 在吃 ? "吃" : (在玩 ? "玩" : "");
+        台.classList.toggle("互动中", 在吃 || 在玩);
+        if (动) 台.dataset.动 = 动; else delete 台.dataset.动;
+        台.classList.toggle("被摸头", 在摸);
+        var 浮 = 台.querySelector(".宠物浮标");
+        if (浮) {
+          var 标 = 在摸 ? "💕" : (在吃 ? "🍚" : (在玩 ? "🧶" : (情 === "睡觉" ? "💤" : "")));
+          if (浮.textContent !== 标) 浮.textContent = 标;
+        }
       });
     }
 
-    // 互动动画：吃=嚼饭两帧交替 + 摇摆，玩=蹦跳。到时自动收，恢复正常表情
-    var 互动时钟 = null, 互动帧 = 0;
+    // 互动/摸头统一用墙钟截止时刻计时，低帧率或后台节流也不会卡住状态；结束只换立绘，不清空回执与气泡
+    var 互动时钟 = null;
     function 互动动画起() {
       if (互动时钟) { clearInterval(互动时钟); 互动时钟 = null; }
-      互动帧 = 0;
       var 步 = function () {
-        if (performance.now() >= 互动状态.到) {
-          互动状态.类型 = null;
+        var 现在 = performance.now();
+        if (互动状态.到 <= 现在) 互动状态.类型 = null;
+        if (互动状态.类型 === null && 摸头状态.到 <= 现在) {
           clearInterval(互动时钟); 互动时钟 = null;
-          画宠物();
+          亮像素宠物(document);
           return;
         }
-        互动帧 ^= 1;
-        // 画宠物会整块重画，摇摆/蹦跳的类记得每次重新挂上（左卡与抽屉窗里的画布一起动）
-        document.querySelectorAll(".像素舞台").forEach(function (台) {
-          台.classList.add("互动中");
-          台.dataset.动 = 互动状态.类型;
-        });
         亮像素宠物(document);
       };
       步();
-      互动时钟 = setInterval(步, 190);
+      互动时钟 = setInterval(步, 120);
     }
 
     function 互动提示(区, 文) {
@@ -1626,7 +1552,11 @@ var 像素底稿 = {
         区.innerHTML = '<p class="宠物空">还没有伙伴。免费领养一只小猫 / 小狗 / 小兔，它会告诉你饿没饿，还会陪你说话。</p>' +
                       '<div class="领养组">' +
                       Object.keys(宠物款).map(function (k) {
-                        return '<button type="button" data-领养="' + k + '">' + 宠物款[k] + " " + k + "</button>";
+                        var 介 = 宠物介绍[k] || { 标签: 宠物款[k] + " " + k, 签: "" };
+                        return '<button type="button" class="领养卡" data-领养="' + k + '">' +
+                               '<img class="领养立绘" src="' + 宠物立绘路径(k, "普通") + '" alt="' + k + '立绘">' +
+                               '<span class="领养名">' + 介.标签 + '</span>' +
+                               '<small class="领养签">' + 介.签 + '</small></button>';
                       }).join("") + "</div>";
         区.querySelectorAll("[data-领养]").forEach(function (b) {
           b.addEventListener("click", function () {
@@ -1635,7 +1565,9 @@ var 像素底稿 = {
                           亲密度: 0, 领养日: 今天(), 上次喂食日: null, 物品: { 零食: 1, 玩具: 0 } };
             });
             当前台词 = "你好呀！我是你的新伙伴，第一次见面，请多关照～（今天还没喂我，有点饿啦）";
+            摸头状态.到 = performance.now() + 2000;
             画宠物();
+            互动动画起();
           });
         });
         return;
@@ -1646,7 +1578,9 @@ var 像素底稿 = {
       var 物 = 宠.物品 || { 零食: 0, 玩具: 0 };
       var 亲密 = Math.min(100, 心.亲密度 || 0);
       区.innerHTML =
-        '<div class="像素舞台"><canvas class="像素宠" width="192" height="192" title="点我跟它说话" aria-label="像素宠物，点击说话"></canvas></div>' +
+        '<div class="像素舞台" data-表情="' + 选表情() + '"><img class="像素宠" src="' + 宠物立绘路径(宠.种类, 选表情()) +
+          '" width="192" height="192" title="点我摸摸头、说说话" aria-label="我的宠物2D立绘，点击摸摸头">' +
+          '<span class="宠物浮标" aria-hidden="true"></span></div>' +
         '<div class="宠物气泡"><b>宠物说：</b><span class="宠物气泡文"></span></div>' +
         '<div class="宠物状态排">' + 状态徽章HTML(宠) + '</div>' +
         '<div class="宠物头">' +
@@ -1665,13 +1599,16 @@ var 像素底稿 = {
         '<button type="button" class="互动钮" data-买="玩具">🧶 毛线球 8 币</button>' +
         "</div></div>" +
         '<p class="宠物回执"></p>' +
-        '<p class="宠物注">今天喂过就不饿（次日归零）；心情跟着你的三餐/喝水/运动打卡变化。点宠物或「跟我聊聊天」换一句话。</p>';
+        '<p class="宠物注">今天喂过就不饿（次日归零）；心情跟着你的三餐/喝水/运动打卡变化。点宠物摸摸头或「跟我聊聊天」换一句话。</p>';
 
       刷新气泡文字();
       亮像素宠物(document);
 
       区.querySelector(".像素宠").addEventListener("click", function () {
+        摸头状态.到 = performance.now() + 1600;
         说新台词();
+        亮像素宠物(document);
+        互动动画起();
       });
       区.querySelector('[data-说话="1"]').addEventListener("click", function () {
         说新台词();
@@ -1693,11 +1630,17 @@ var 像素底稿 = {
       });
     }
 
+    function 同步桌面宠物图标() {
+      var 图 = document.getElementById("桌面宠物图标");
+      if (图) 图.src = 宠物立绘路径(存档.宠物 ? 存档.宠物.种类 : "猫", "普通");
+    }
+
     // 宠物同时在「左列·我的宠物卡」和桌面「我的伙伴」应用窗显示：两份共用同一存档，一起刷新
     function 画宠物() {
       var 主 = document.getElementById("我的宠物区");
       if (主) 渲染宠物(主);
       if (当前抽屉 === "宠物") 渲染宠物(document.getElementById("抽屉宠物"));
+      同步桌面宠物图标();
       亮像素宠物(document);
     }
 
