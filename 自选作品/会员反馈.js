@@ -66,11 +66,24 @@
 
   // ---------- 开通弹窗（模拟支付） ----------
 
-  function 打开开通弹窗() {
+  function 打开开通弹窗(预选方案) {
     var 弹窗 = 取元素("会员弹窗");
     if (!弹窗) return;
     弹窗.hidden = false;
     渲染会员中心();
+    // 可选：从「解锁 30 天计划」等具体权益入口进来时，直接预选档位并填好激活码，少点一步
+    if (预选方案 && window.会员系统 && window.会员系统.方案 &&
+        window.会员系统.方案[预选方案]) {
+      var 区 = 取元素("会员方案区");
+      if (区) {
+        var 卡们 = 区.querySelectorAll(".会员档位");
+        for (var i = 0; i < 卡们.length; i++) {
+          var 命中 = 卡们[i].getAttribute("data-档位") === 预选方案;
+          卡们[i].classList.toggle("选中", 命中);
+        }
+      }
+      显示激活码(预选方案, window.会员系统.生成激活码(预选方案));
+    }
   }
 
   function 关闭开通弹窗() {
