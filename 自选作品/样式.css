@@ -2287,3 +2287,173 @@ textarea { border-color: #DFC498; background: #FFFDF8; color: var(--文字-淡);
   margin-bottom: 8px;
 }
 .会员开通主按钮:hover { filter: brightness(1.08); }
+
+/* ============ 食谱计划：7 天 / 30 天周期切换与周筛选（像素暖木风） ============ */
+
+.计划模式徽章 {
+  display: inline-block;
+  vertical-align: middle;
+  margin-left: 8px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  background: #F5E8D0;
+  color: #7A5834;
+  border: 1.5px solid #E2C38D;
+}
+.计划模式徽章.会员徽章亮 {
+  background: #E7F3DC;
+  color: #4E7A36;
+  border-color: #9BC37E;
+}
+
+.计划周期排 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 10px 0 8px;
+}
+.计划周期切换 {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  background: #F6EAD3;
+  border: 2px solid #D8B585;
+  border-radius: 14px;
+  gap: 3px;
+}
+.周期钮 {
+  border: none;
+  background: transparent;
+  color: #6B4A2B;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 6px 18px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease;
+}
+.周期钮:hover { background: rgba(255, 253, 247, .7); }
+.周期钮.选中 {
+  background: linear-gradient(180deg, #9BCC80, #84B867);
+  color: #FFFEF9;
+  box-shadow: 0 2px 0 #58823D;
+}
+#周期30锁 { font-size: 12px; margin-left: 2px; }
+.周期切换提示 { font-size: 12px; color: #8E7152; }
+
+.解锁计划按钮 {
+  background: linear-gradient(180deg, #FFE59A, #F7CE63) !important;
+  border-color: #D9A43B !important;
+  color: #6E4510 !important;
+  box-shadow: 0 3px 0 #C48D2B !important;
+  font-weight: 800 !important;
+}
+.解锁计划按钮:hover { background: linear-gradient(180deg, #FFECB5, #FBD978) !important; }
+
+.计划周工具 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 9px 12px;
+  margin: 0 0 12px;
+  background: #FFF8EA;
+  border: 1.5px dashed #E2C38D;
+  border-radius: 14px;
+}
+.计划周工具[hidden] { display: none; }
+.周筛选组, .周展开组 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.周筛选钮 {
+  border: 1.5px solid #D8B585;
+  background: #FFFDF7;
+  color: #6B4A2B;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 4px 11px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.周筛选钮 small { font-size: 11px; opacity: .8; margin-left: 2px; }
+.周筛选钮:hover { background: #FFF2D6; border-color: #C99B62; }
+.周筛选钮.选中 {
+  background: #8BC070;
+  border-color: #669448;
+  color: #FFFEF9;
+}
+.周小钮 {
+  border: 1.5px solid #E2C38D;
+  background: #FFFDF7;
+  color: #7A5834;
+  font: inherit;
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+.周小钮:hover { background: #FFF2D6; }
+
+.计划日 { border: 1.5px solid #EBD6B4; border-radius: 14px; }
+.计划日.今天 { border-color: #8BC070; background: #FAFEF5; }
+.计划日统计 { color: #8E7152; }
+
+/* 会员中心弹窗统一暖木像素风（覆盖后追加的绿色规则） */
+.会员中心横幅.已开通 { background: #EEF6E5; border: 1.5px solid #C9E0B2; border-radius: 12px; }
+.会员中心横幅.未开通 { background: #FFF8EA; border: 1.5px solid #E4CAA0; border-radius: 12px; }
+.会员中心横幅.已开通 .会员中心状态 { color: #4E7A36; font-weight: 800; }
+.会员权益表 th, .会员权益表 td { border-bottom: 1px solid #F0DFC2; }
+.会员权益表 thead th { background: #FFF5E2; color: #7A5834; font-weight: 700; }
+.会员权益表 .会员列 { color: #4E7A36; font-weight: 700; }
+.会员档位 { border: 2px solid #E4CAA0; border-radius: 14px; background: #FFFDF7; }
+.会员档位:hover { border-color: #C99B62; background: #FFF8EA; }
+.会员档位.选中, .会员档位.推荐 { border-color: #84B867; background: #F2F8EB; }
+.档位推荐标 { background: #E8A94E; color: #FFFDF7; font-weight: 700; }
+.档位名 { color: #7A5834; font-weight: 700; }
+.档位价 { color: #C97922; }
+.会员开通主按钮 {
+  background: linear-gradient(180deg, #9BCC80, #84B867);
+  border: 2px solid #669448;
+  border-radius: 12px;
+  box-shadow: 0 3px 0 #58823D;
+  font-weight: 800;
+}
+.会员激活区 .会员激活成功 {
+  background: #FFF8EA;
+  border: 2px dashed #E2C38D;
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin-top: 10px;
+}
+.会员确认激活按钮 {
+  padding: 8px 18px;
+  font-size: 14px;
+  font-weight: 800;
+  margin-top: 8px;
+}
+.激活码输入框 {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 6px 0 4px;
+  padding: 8px 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: #6B4A2B;
+  background: #FFFDF7;
+}
+
+@media (max-width: 700px) {
+  .计划周期切换 { width: 100%; }
+  .周期钮 { flex: 1; padding: 7px 10px; }
+  .周期切换提示 { width: 100%; }
+}
