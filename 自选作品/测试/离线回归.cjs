@@ -1,0 +1,36 @@
+const {chromium}=require('playwright'),断言=require('assert'),{spawn}=require('child_process')
+;(async()=>{
+const 服务=spawn(process.env.PYEXE,['-m','http.server','18731','--bind','127.0.0.1'],{stdio:'ignore',windowsHide:true})
+const 浏览器=await chromium.launch({channel:'msedge',args:['--enable-unsafe-swiftshader']})
+try{
+const 页=await 浏览器.newPage({viewport:{width:375,height:820}})
+页.setDefaultTimeout(5000)
+页.on('pageerror',错=>console.log(错.message))
+const 地址='http://127.0.0.1:18731/'
+await 页.goto(地址+'index.html')
+const 点=名=>页.getByRole('button',{name:名,exact:true}).click()
+await 点('拍照记餐 · 模拟')
+await 页.setInputFiles('#照片','数据/图片/r003.jpg')
+await 页.waitForSelector('#菜名')
+断言.equal(await 页.locator('#菜名').inputValue(),'')
+await 页.selectOption('#菜名','r003')
+await 页.selectOption('#份量','0.5')
+await 页.screenshot({path:'../../拍照记餐.png'})
+await 点('确认记入今天')
+await 点('小橘助手 · 模拟')
+断言((await 页.innerText('#答复')).includes('155'))
+await 点('推荐下一餐')
+await 页.fill('#对话 input','鸡胸肉')
+await 点('发送')
+await 页.screenshot({path:'../../小橘助手.png'})
+await 点('关闭')
+await 页.getByText('离线已就绪').waitFor({timeout:60000})
+console.log('cached',await 页.evaluate(async()=>(await (await caches.open('食谱本机-v31-2')).keys()).length))
+await 页.context().setOffline(true)
+for(let 名 of ['index','目标','食谱','计划','训练','记录','养成']){
+ await 页.goto(地址+名+'.html')
+ console.log(名,await 页.title())
+ if(名==='养成')await 页.waitForSelector('#遮罩[data-隐="1"]',{state:'attached',timeout:30000})
+}
+}finally{服务.kill();await 浏览器.close()}
+})()

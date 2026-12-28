@@ -36,7 +36,7 @@ token信息 = 请求("POST", f"/users/{用户id}/personal_access_tokens", {
     "expires_at": "2027-06-19",
 })
 同伴token = token信息["token"]
-print(f"同伴 token 已建（前 12 位）: {同伴token[:12]}…")
+print("实验令牌不输出")
 print()
 
 # 步骤 2：用同伴身份提 Issue
@@ -81,6 +81,6 @@ try:
     print(f"  作者：{issue['author']['name']} (@{issue['author']['username']})")
     print(f"  链接：{issue['web_url']}")
     print()
-    print(f"同伴 token（供后续回复评论用）: {同伴token}")
+    print("实验令牌不输出")
 except urllib.error.HTTPError:
     raise

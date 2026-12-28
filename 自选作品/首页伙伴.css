@@ -1,0 +1,29 @@
+.伙伴台{display:grid;grid-template-columns:20% 1fr auto;align-items:center;gap:22px;border:2px solid #92613e;border-radius:22px;box-shadow:0 4px #c89560;background:#fff9ea;color:#58381f;overflow:hidden;margin-bottom:4px}
+.伙伴景{background:#ffdfae url("数据/像素小窝/背景_backgrounds/gradient_peach_clouds.png") center/cover;display:grid;place-items:center;align-self:stretch;min-height:158px}
+#摸摸{background:none;border:none;cursor:pointer;width:100%;padding:0}
+#小橘{width:132px;height:132px;object-fit:contain;image-rendering:pixelated;vertical-align:middle}
+@media(prefers-reduced-motion:no-preference){#小橘{animation:呼吸 3s ease-in-out infinite}@keyframes 呼吸{50%{transform:translateY(-5px)}}}
+.伙伴话 strong{font-size:13px;color:#835533}.伙伴话 h2{margin:7px 0;font-size:clamp(16px,1.5vw,22px);line-height:1.45}
+.伙伴话 progress{display:block;width:100%;height:12px;accent-color:#60964c}.伙伴话 small{font-size:12px}
+.伙伴任务{margin-right:20px}.伙伴任务 div,.搭配栏{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+.伙伴任务 :is(a,button),.搭配栏 button,.配菜窗 button{font:inherit;font-size:14px;font-weight:600;text-decoration:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:8px 12px;color:#fff;background:#396344;border:1px solid #315236;border-radius:12px;box-shadow:0 3px #25472e}
+.伙伴任务 :disabled,.伙伴任务 a,.配菜窗 button.次{background:#fff0ce;color:#66401d;border-color:#ae7841;box-shadow:0 3px #bd874d}
+.伙伴任务 :disabled{cursor:default}.本机栏{margin-bottom:0}
+@media(max-width:1050px){.伙伴台{grid-template-columns:32% 1fr;gap:10px}.伙伴任务{grid-column:1/-1;margin:0;padding:6px 14px 16px}.伙伴任务 div{margin-top:6px}.伙伴任务 :is(a,button){flex:auto;padding:7px;font-size:13px}.伙伴话{padding:8px 12px 8px 0}.伙伴景{min-height:122px}#小橘{max-width:100%;height:110px}}
+.搭配栏{align-items:center;margin:0;gap:10px}.搭配栏 small{color:#704929}.搭配栏 button+button{background:#85502e;border-color:#744227;box-shadow:0 3px #63381d}
+.配菜窗{margin:auto;width:min(660px,94vw);max-height:88dvh;border:2px solid #95613a;border-radius:22px;background:#fff9e9;color:#563821;padding:20px;box-sizing:border-box;line-height:1.65}
+.配菜窗::backdrop{background:#29190988}.配菜窗 .伙伴排{display:flex;justify-content:space-between;align-items:center}.配菜窗 p,.配菜窗 h3{margin:12px 0}
+.配菜窗 :is(input,select){padding:9px 6px;border-radius:9px;border:1px solid #bc8a58;background:white;color:#563821;font-size:16px;margin:3px;max-width:100%}
+#选择{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}#选择 button{background:#f8e6be;color:#5a391b;box-shadow:none;border-color:#d2a36a;font-size:13px}
+#菜详情{border-top:1px dashed #a46b39;padding-top:14px}#菜详情 img{width:104px;height:92px;object-fit:cover;float:right;border-radius:14px;margin-left:10px}#菜详情 ol{padding-left:22px;margin-bottom:12px}
+.周条{display:grid;grid-template-columns:55px 1fr 86px;align-items:center;gap:8px;padding:6px 0;font-size:14px}.周条 meter{width:100%;height:22px}
+@media(max-width:520px){.搭配栏 small{width:100%}.搭配栏 button{flex:1}.配菜窗{padding:14px}#食材{width:95%}}
+@media print{body:has(.配菜窗[open])>*:not(.配菜窗){display:none!important}.配菜窗[open]{position:static;max-height:none;width:100%;border:none}.配菜窗 button{display:none}.配菜窗::backdrop{background:white}}
+.搭配栏{display:grid;grid-template-columns:repeat(4,1fr)}
+.搭配栏 button:nth-child(3){background:#396344;box-shadow:0 3px #25472e}
+.拍摄区,.气泡{border:1px dashed #aa7444;background:#ffedcb;border-radius:16px;padding:16px;margin:14px 0;overflow-wrap:anywhere}
+.拍摄区 img{width:100%;height:170px;object-fit:contain;margin-bottom:10px}
+.拍摄区 input{display:block;margin:10px 0;box-sizing:border-box}
+.提问,#对话{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+#对话 input{flex:1;min-width:80px}.本机栏 small{color:#395b3d}
+@media(max-width:760px){.搭配栏{grid-template-columns:repeat(2,minmax(0,1fr))}.本机栏 button:last-child{grid-row:3;grid-column:2}.本机栏 small{grid-row:3}.搭配栏 button{padding:6px}}

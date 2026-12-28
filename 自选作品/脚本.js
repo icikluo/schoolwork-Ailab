@@ -83,7 +83,9 @@
   }
 
   function 写记录(记录) {
+    const 之前条数=读记录().length;
     localStorage.setItem(记录存储键, JSON.stringify(记录));
+    queueMicrotask(()=>window.dispatchEvent(new CustomEvent("餐单变化",{detail:记录.length>之前条数})));
   }
 
   function 读目标() {
@@ -257,6 +259,8 @@
     图区.className = "食谱图";
     if (菜.图片) {
       var img = document.createElement("img");
+      img.decoding="async";
+      img.loading="lazy";
       img.src = 菜.图片;
       img.alt = 菜.名称;
       img.loading = "lazy";
@@ -874,7 +878,8 @@
     var 目标 = 读目标();
     if (!目标) {
       说明.textContent = "设置每日目标后，可生成连续 " + 天 + " 天的食谱安排。";
-      取元素("生成计划按钮").disabled = true;
+      取元素("生成计划按钮").disabled = false;
+      说明.textContent = "点击生成按钮，先设置每日目标，再自动生成 " + 天 + " 天计划。";
       取元素("刷新整周按钮").disabled = true;
       return;
     }
@@ -1058,15 +1063,75 @@
     偏差说明.textContent = 偏差文本;
   }
 
+  function 补全计划目标() {
+    var 窗 = document.createElement("dialog");
+    窗.setAttribute("aria-labelledby","快捷标题");
+    窗.style.cssText="margin:auto;padding:22px;width:min(480px,92vw);box-sizing:border-box;max-height:88vh;color:#54331c;background:#fff8e9;border:2px solid #92613e;border-radius:18px";
+    窗.innerHTML = `<button type="button" class="次按钮" style="float:right">取消</button>
+      <h2 id="快捷标题">设置每日目标</h2>
+      <p style="margin:14px 0">生成食谱前，请先填写目标所需的数据。仅保存在本机。</p>
+      <form id="快捷计划目标表" class="表单网格">
+            <label>性别
+              <select id="快捷性别">
+                <option value="男">男</option>
+                <option value="女">女</option>
+              </select>
+            </label>
+            <label>年龄（岁）
+              <input id="快捷年龄" type="number" min="10" max="100" required>
+            </label>
+            <label>身高（cm）
+              <input id="快捷身高" type="number" min="100" max="250" step="0.1" required>
+            </label>
+            <label>体重（kg）
+              <input id="快捷体重" type="number" min="25" max="200" step="0.1" required>
+            </label>
+            <label>活动量
+              <select id="快捷活动量">
+                <option value="1.2">久坐（几乎不运动）</option>
+                <option value="1.375">轻度（每周1–3次）</option>
+                <option value="1.55">中度（每周3–5次）</option>
+                <option value="1.725">高度（每周6–7次）</option>
+              </select>
+            </label>
+            <label>人群
+              <select id="快捷人群">
+                <option value="减脂">减脂</option>
+                <option value="增肌">增肌</option>
+                <option value="控糖">控糖</option>
+                <option value="均衡" selected>均衡</option>
+              </select>
+            </label>
+            <button type="submit" class="主按钮">保存并生成计划</button>
+          </form>`;
+    document.body.appendChild(窗);
+    窗.querySelector("button").onclick = function(){ 窗.close(); };
+    窗.onclose = function(){ 窗.remove(); };
+    窗.querySelector("form").onsubmit = function(事件){
+      事件.preventDefault();
+      function 值(名){ return 窗.querySelector("#快捷"+名).value; }
+      var 数据 = {性别:值("性别"),年龄:+值("年龄"),身高:+值("身高"),体重:+值("体重"),活动量:+值("活动量"),人群:值("人群")};
+      数据.目标 = 计算目标卡路里(数据.性别,数据.体重,数据.身高,数据.年龄,数据.活动量,数据.人群).目标;
+      try { 写目标(数据); } catch(错){ alert("无法保存目标，请检查浏览器存储权限。"); return; }
+      窗.close();
+      生成计划();
+    };
+    窗.showModal();
+  }
+
   function 生成计划() {
     var 目标 = 读目标();
-    if (!目标) return;
+    if (!目标 || !Number.isFinite(目标.目标) || 目标.目标 <= 0) { 补全计划目标(); return; }
     var 计划 = 生成一周计划(目标.人群, 目标.目标, 当前计划天数());
     计划.已吃 = [];   // 已吃标记，键为 "天序号-餐次"
     当前周筛选 = "全部";
     展开的日期 = { 1: true };
-    写计划(计划);
-    渲染计划();
+    try { 写计划(计划); } catch(错){ alert("计划未保存，请检查浏览器存储空间。"); return; }
+    渲染当前页();
+    var 提示 = 取元素("计划说明");
+    提示.setAttribute("role","status");
+    提示.textContent = "已生成并保存 " + 计划.天数.length + " 天计划 · " + 目标.人群 + " · 每日目标 " + 目标.目标 + " kcal";
+    提示.scrollIntoView({block:"center"});
   }
 
   function 刷新整周计划() {
@@ -1485,6 +1550,8 @@
     图区.className = "动作图";
     if (动作.图片) {
       var img = document.createElement("img");
+      img.decoding="async";
+      img.loading="lazy";
       img.src = 动作.图片;
       img.alt = 动作.名称;
       img.loading = "lazy";
@@ -1743,6 +1810,7 @@
 
   // 暴露给测试脚本（第 10 周回归测试会用）
   window.食谱搭配 = {
+    读记录, 读历史, 今日日期串, 添加记录,
     计算基础代谢: 计算基础代谢,
     计算目标卡路里: 计算目标卡路里,
     计算宏量目标: 计算宏量目标,

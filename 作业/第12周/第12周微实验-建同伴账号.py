@@ -33,7 +33,7 @@ def 请求(方法, 路径, 数据=None, token=None):
 
 # 建用户：同伴账号
 用户名 = "luowenting"
-密码 = os.environ.get("PEER_PASSWORD", "Peer@Review2026（仅本地演示用，请自行设置 PEER_PASSWORD）")
+密码 = os.environ['PEER_PASSWORD']  # 必须显式设置，仅限授权实验
 
 try:
     用户 = 请求("POST", "/users", {
@@ -72,6 +72,6 @@ print()
 print("=" * 56)
 print("下一步：用同伴账号登录，创建 Issue")
 print(f"  用户名: {用户名}")
-print(f"  密码  : {密码}")
+print("实验账号密码不输出")
 print(f"  项目  : http://localhost:8929/root/schoolwork-ailab")
 print("=" * 56)

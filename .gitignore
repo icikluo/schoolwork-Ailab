@@ -73,3 +73,21 @@ _chrome备份-*/
 打开GitHub.bat
 关闭GitHub代理.bat
 打开GitHub说明.md
+
+# V3.1 的三维场景由代码生成
+/自选作品/美术/
+/自选作品/数据/模型/
+/自选作品/数据/角色模型.js
+/自选作品/数据/房间模型.js
+*.glb
+*.blend
+*.blend1
+
+# Local development / secrets
+node_modules/
+.env
+.env.*
+!.env.example
+playwright-report/
+test-results/
+

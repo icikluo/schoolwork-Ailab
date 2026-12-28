@@ -2456,4 +2456,33 @@ textarea { border-color: #DFC498; background: #FFFDF8; color: var(--文字-淡);
   .计划周期切换 { width: 100%; }
   .周期钮 { flex: 1; padding: 7px 10px; }
   .周期切换提示 { width: 100%; }
+}.本机栏,.存档窗{background:#fff8e6;color:#513920;border:2px solid #815a37;border-radius:16px;box-shadow:0 3px #c59962;font-size:14px}
+.本机栏{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px;padding:10px 16px}
+.本机栏 span{flex:1;min-width:160px}
+.存档窗{margin:auto;width:min(440px,90vw);max-height:85dvh;padding:24px;line-height:1.7;box-sizing:border-box}
+.存档窗 p{margin:14px 0}.存档窗 hr{margin:16px 0}.存档窗 form{float:right}.存档窗::backdrop{background:#30221799}
+.存档窗 input[type=file]{display:block;max-width:100%;margin-top:8px}
+.本机栏 button,.存档窗 button,.轻量进入{background:#34614b;color:white;border:0;box-shadow:0 3px #1d4031;border-radius:10px;padding:10px 16px;cursor:pointer;font-weight:bold}
+.轻量进入{pointer-events:auto;position:relative;z-index:10}
+@media(max-width:900px){
+.主体,.容器,.首屏网格,.首屏左列,.首屏右列,.卡片{min-width:0;max-width:100%;box-sizing:border-box}
+.侧栏导航{display:flex;overflow-x:auto;flex-wrap:nowrap;scroll-snap-type:x proximity}
+.导航项{flex:none;min-height:44px;scroll-snap-align:start}
+.页面顶栏{flex-wrap:wrap;gap:8px}
+.本机栏{display:grid;grid-template-columns:1fr auto;gap:4px;padding:12px}
+.本机栏 span{font-size:12px;min-width:0}
+.本机栏 button{grid-column:2;grid-row:1/3;min-height:44px;padding:8px}
+.首屏网格{grid-template-columns:minmax(0,1fr)}
+input,select{max-width:100%;font-size:16px}
+}
+.账户折叠{display:none}
+@media(max-width:900px){
+.侧栏:not(.账户展开) :is(.侧栏金币卡,.会员卡,.侧栏目标){display:none!important}
+.侧栏 .侧栏品牌{display:flex;flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.账户折叠{display:block;font:inherit;font-size:13px;border:1px solid #9b6733;border-radius:12px;padding:9px;background:#fff4d9;color:#624324;cursor:pointer}
+}
+
+/* 2D 场景内的深度排序仅在房间内生效，防止角色、按钮和粒子盖住页面顶栏。 */
+.像素房间外框 {
+  isolation: isolate;
 }

@@ -1,0 +1,4 @@
+PASS 30-day plan: no-goal dialog, persistence and fifth week
+PASS rabbit feeding and chat
+PASS imported pet name remains plain text
+PASS four scenes: sticky header, character click; no page errors
