@@ -39,7 +39,7 @@ jobs:
         run: |
           set -euo pipefail
           python - <<'PY'
-          import os, re, subprocess
+          import ast, os, subprocess
           from pathlib import Path
 
           repo = Path("original.git")
@@ -49,17 +49,27 @@ jobs:
               "作业/A6/同伴复看MR2.py",
               "作业/A6/处理Issue3.py",
           )
-          pattern = re.compile(r"""(?m)^\s*token\s*=\s*(['"])([^'"\r\n]+)\1\s*(?:#.*)?$""")
           values = []
           for path in files:
               raw = subprocess.check_output(
                   ["git", f"--git-dir={repo}", "show", f"{commit}:{path}"],
                   text=True, encoding="utf-8"
               )
-              found = pattern.findall(raw)
+              tree = ast.parse(raw, filename=path)
+              found = []
+              for node in ast.walk(tree):
+                  if isinstance(node, ast.Assign) and any(
+                      isinstance(target, ast.Name) and target.id.lower() == "token"
+                      for target in node.targets
+                  ):
+                      if isinstance(node.value, ast.Constant) and isinstance(node.value.value, str):
+                          found.append(node.value.value)
+                  elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) and node.target.id.lower() == "token":
+                      if isinstance(node.value, ast.Constant) and isinstance(node.value.value, str):
+                          found.append(node.value.value)
               if len(found) != 1:
-                  raise SystemExit(f"Stopped: expected one token assignment in {path}")
-              values.append(found[0][1])
+                  raise SystemExit(f"Stopped: expected one literal token assignment in {path}")
+              values.append(found[0])
           if len(set(values)) != 1 or len(values[0]) < 12:
               raise SystemExit("Stopped: flagged A6 files do not contain one identical credential")
           replacement = Path(os.environ.get("RUNNER_TEMP", "/tmp")) / "a6-replacements.txt"
