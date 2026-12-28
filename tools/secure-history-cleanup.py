@@ -1,35 +1,69 @@
 #!/usr/bin/env python3
-"""Prepare a local, review-only Git history rewrite for revoked A6 credentials.
+"""Prepare a local, review-only rewrite for the revoked A6 GitLab token.
 
-This script never pushes, never prints entered secrets, and never changes the
-current working repository. It creates a private original mirror backup and a
-separate cleaned mirror beside the script.
+The token is read silently from the exact, already-identified historical A6
+commit and three flagged files. It is never printed. The script creates a
+private original mirror backup and a separate cleaned mirror. It NEVER pushes.
 """
 from __future__ import annotations
 
-import getpass
 import os
+import re
 import shutil
 import subprocess
-import sys
 import tempfile
 from pathlib import Path
 
 REPO_URL = "https://github.com/icikluo/schoolwork-Ailab.git"
+FLAGGED_COMMIT = "4b0b6cdea721450afb8c0cad9cdc659aef6acd5f"
+FLAGGED_FILES = (
+    "作业/A6/合并MR2.py",
+    "作业/A6/同伴复看MR2.py",
+    "作业/A6/处理Issue3.py",
+)
 BASE = Path(__file__).resolve().parent.parent
 BACKUP = BASE.parent / "schoolwork-Ailab-original-backup.git"
 CLEANED = BASE.parent / "schoolwork-Ailab-cleaned.git"
 REPLACEMENT = "***REVOKED_A6_CREDENTIAL_REMOVED***"
+TOKEN_ASSIGNMENT = re.compile(
+    r"""(?m)^\s*token\s*=\s*(['"])([^'"\r\n]+)\1\s*(?:#.*)?$"""
+)
 
 
-def run(args: list[str], *, cwd: Path | None = None) -> None:
+def run(args: list[str], *, cwd: Path | None = None, capture: bool = True) -> str:
     result = subprocess.run(
         args, cwd=cwd, stdin=subprocess.DEVNULL,
-        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
+        stdout=subprocess.PIPE if capture else subprocess.DEVNULL,
+        stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace"
     )
     if result.returncode:
-        # Do not echo command output: it may contain repository-sensitive data.
         raise RuntimeError(f"Command failed ({result.returncode}): {Path(args[0]).name}")
+    return result.stdout if capture else ""
+
+
+def extract_revoked_a6_token(mirror: Path) -> str:
+    """Read only the three Gitleaks-flagged files at the flagged historical commit."""
+    found: list[str] = []
+    for path in FLAGGED_FILES:
+        source = run(["git", "show", f"{FLAGGED_COMMIT}:{path}"], cwd=mirror)
+        matches = TOKEN_ASSIGNMENT.findall(source)
+        values = [value for _, value in matches]
+        if len(values) != 1:
+            raise RuntimeError(
+                f"Expected exactly one token assignment in flagged historical file: {path}"
+            )
+        found.extend(values)
+
+    unique = set(found)
+    if len(unique) != 1:
+        raise RuntimeError(
+            "The three flagged files do not contain one identical credential. "
+            "Stopped without rewriting history; manual review is required."
+        )
+    token = next(iter(unique))
+    if len(token) < 12:
+        raise RuntimeError("The extracted value is unexpectedly short; refusing rewrite.")
+    return token
 
 
 def main() -> int:
@@ -39,8 +73,7 @@ def main() -> int:
     try:
         run(["git", "filter-repo", "--version"])
     except Exception:
-        print("ERROR: Install git-filter-repo before running this script.")
-        print("See: https://github.com/newren/git-filter-repo")
+        print("ERROR: Install git-filter-repo first: https://github.com/newren/git-filter-repo")
         return 2
 
     if BACKUP.exists() or CLEANED.exists():
@@ -49,25 +82,13 @@ def main() -> int:
         print(f"Cleaned: {CLEANED}")
         return 2
 
-    secrets: list[str] = []
-    print("Enter only the revoked A6 token value(s). Input is hidden.")
-    print("Press Enter on an empty line when finished.")
-    while True:
-        value = getpass.getpass(f"Revoked A6 token #{len(secrets) + 1} (hidden): ")
-        if not value:
-            break
-        if "\n" in value or "\r" in value:
-            print("ERROR: A token cannot contain a line break.")
-            return 2
-        if value not in secrets:
-            secrets.append(value)
-
-    if not secrets:
-        print("No token entered; nothing was changed.")
-        return 2
-
-    replacement_file = None
+    replacement_file: Path | None = None
     try:
+        print("Creating original mirror backup (contains revoked credential; keep private)...")
+        run(["git", "clone", "--mirror", REPO_URL, str(BACKUP)])
+        print("Reading the exact Gitleaks-flagged historical A6 files without displaying secrets...")
+        token = extract_revoked_a6_token(BACKUP)
+
         fd, name = tempfile.mkstemp(prefix="a6-secret-replacements-", suffix=".txt")
         replacement_file = Path(name)
         try:
@@ -75,14 +96,12 @@ def main() -> int:
         except OSError:
             pass
         with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as handle:
-            for value in secrets:
-                handle.write(f"literal:{value}==>{REPLACEMENT}\n")
+            handle.write(f"literal:{token}==>{REPLACEMENT}\n")
+        del token
 
-        print("Creating original mirror backup (contains the old history; keep private)...")
-        run(["git", "clone", "--mirror", REPO_URL, str(BACKUP)])
         print("Creating a separate working mirror...")
         run(["git", "clone", "--mirror", str(BACKUP), str(CLEANED)])
-        print("Rewriting only the supplied revoked credential strings...")
+        print("Rewriting only the single credential consistently found in all three flagged A6 files...")
         run([
             "git", "filter-repo", "--force",
             "--replace-text", str(replacement_file),
@@ -92,8 +111,7 @@ def main() -> int:
         print(f"Original backup (sensitive; do not publish): {BACKUP}")
         print(f"Cleaned mirror for review (NOT pushed): {CLEANED}")
         print("All fetched branches and tags in the mirror were included.")
-        print("No remote force-push was performed.")
-        print("Next: run Gitleaks against the cleaned mirror and compare refs before any push.")
+        print("No remote refs were changed.")
         if shutil.which("gitleaks"):
             result = subprocess.run(
                 ["gitleaks", "detect", "--source", str(CLEANED),
@@ -103,11 +121,12 @@ def main() -> int:
             if result.returncode == 0:
                 print("Gitleaks: no findings in the cleaned mirror.")
             elif result.returncode == 1:
-                print("Gitleaks: findings remain. Do NOT push; inspect the redacted report.")
+                print("Gitleaks: findings remain. Do NOT push; inspect a redacted report.")
             else:
                 print("Gitleaks could not complete. Do NOT push.")
         else:
             print("Gitleaks is not installed locally; do not push until a full scan passes.")
+        print("Before any push, compare all branch/tag refs and review the rewrite mapping.")
         return 0
     except Exception as exc:
         print(f"ERROR: {exc}")
