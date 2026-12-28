@@ -32,4 +32,14 @@ jobs:
           docker run --rm \
             -v "${GITHUB_WORKSPACE}:/repo" \
             zricethezav/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
-            detect --source=/repo --log-opts="--all" --redact --exit-code 1
+            detect --source=/repo --log-opts="--all" --redact \
+            --report-format=json --report-path=/repo/gitleaks-report.json --exit-code 1
+
+      - name: Upload redacted findings report
+        if: always() && hashFiles('gitleaks-report.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: gitleaks-redacted-report
+          path: gitleaks-report.json
+          if-no-files-found: ignore
+          retention-days: 7
