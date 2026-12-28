@@ -1,0 +1,101 @@
+name: Deploy reviewed clean Git history
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_deploy:
+        description: "Type UPDATE_MAIN_AND_V1_0_0 to authorize the two-ref history rewrite"
+        required: true
+        type: string
+        default: "NO"
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: deploy-clean-history
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: ${{ inputs.confirm_deploy == 'UPDATE_MAIN_AND_V1_0_0' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout with repository write permission
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Download the previously reviewed bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: cleaned-history-review-bundle
+          repository: ${{ github.repository }}
+          run-id: 52307097418
+          github-token: ${{ github.token }}
+          path: reviewed-bundle
+
+      - name: Verify artifact, bundle, and expected refs
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd reviewed-bundle
+          sha256sum -c bundle.sha256
+          git init --bare ../cleaned.git
+          git --git-dir=../cleaned.git bundle unbundle schoolwork-Ailab-cleaned.bundle
+          git --git-dir=../cleaned.git fetch schoolwork-Ailab-cleaned.bundle '+refs/*:refs/*'
+          git --git-dir=../cleaned.git fsck --full --no-reflogs
+          git --git-dir=../cleaned.git show-ref | sort > ../bundle-refs.txt
+          sort refs-after.txt > ../manifest-refs.txt
+          diff -u ../manifest-refs.txt ../bundle-refs.txt
+
+          grep -Fx 'f11fce24b79f315fa33d75148dc45c0a724f00f2 refs/heads/main' ../bundle-refs.txt
+          grep -Fx '25c7c32291616a852c34e476debab9957084ea56 refs/heads/feature/plan-a' ../bundle-refs.txt
+          grep -Fx 'a71dd927ff9c999ea2e7ced7a54d0e6d524af366 refs/heads/feature/plan-b' ../bundle-refs.txt
+          grep -Fx '828a8bd21b5e7227d56299bd26fb675691c6c117 refs/heads/feature/v0.6-growth' ../bundle-refs.txt
+          grep -Fx '88b6abe254d625458824593361ee27f8a6c0f7f4 refs/tags/v1.0.0' ../bundle-refs.txt
+
+      - name: Scan reviewed history again before deployment
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm -v "$PWD/cleaned.git:/repo" \
+            zricethezav/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
+            detect --source=/repo --log-opts="--all" --redact --exit-code 1
+
+      - name: Verify current remote refs still match the reviewed lease
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin --prune '+refs/heads/*:refs/remotes/origin/*' '+refs/tags/*:refs/tags/*'
+          test "$(git rev-parse refs/remotes/origin/main)" = "42bd2fbc76fed64d98c14030cf5675843b1aaa83"
+          test "$(git rev-parse refs/tags/v1.0.0)" = "a55783414a692458674fc4107e5a6e949aea0aa0"
+          test "$(git rev-parse refs/remotes/origin/feature/plan-a)" = "25c7c32291616a852c34e476debab9957084ea56"
+          test "$(git rev-parse refs/remotes/origin/feature/plan-b)" = "a71dd927ff9c999ea2e7ced7a54d0e6d524af366"
+          test "$(git rev-parse refs/remotes/origin/feature/v0.6-growth)" = "828a8bd21b5e7227d56299bd26fb675691c6c117"
+
+      - name: Atomically update only main and v1.0.0 using explicit leases
+        shell: bash
+        run: |
+          set -euo pipefail
+          git --git-dir=cleaned.git push --atomic \
+            --force-with-lease=refs/heads/main:42bd2fbc76fed64d98c14030cf5675843b1aaa83 \
+            --force-with-lease=refs/tags/v1.0.0:a55783414a692458674fc4107e5a6e949aea0aa0 \
+            origin \
+            f11fce24b79f315fa33d75148dc45c0a724f00f2:refs/heads/main \
+            88b6abe254d625458824593361ee27f8a6c0f7f4:refs/tags/v1.0.0
+
+      - name: Fetch updated remote refs and verify final repository
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin --prune '+refs/heads/*:refs/remotes/origin/*' '+refs/tags/*:refs/tags/*'
+          test "$(git rev-parse refs/remotes/origin/main)" = "f11fce24b79f315fa33d75148dc45c0a724f00f2"
+          test "$(git rev-parse refs/tags/v1.0.0)" = "88b6abe254d625458824593361ee27f8a6c0f7f4"
+          git fsck --full --no-reflogs
+          docker run --rm -v "$PWD/.git:/repo" \
+            zricethezav/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
+            detect --source=/repo --log-opts="--all" --redact --exit-code 1
