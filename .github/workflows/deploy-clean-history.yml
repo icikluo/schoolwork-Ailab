@@ -77,6 +77,16 @@ jobs:
           test "$(git rev-parse refs/remotes/origin/feature/plan-b)" = "a71dd927ff9c999ea2e7ced7a54d0e6d524af366"
           test "$(git rev-parse refs/remotes/origin/feature/v0.6-growth)" = "828a8bd21b5e7227d56299bd26fb675691c6c117"
 
+      - name: Configure the authenticated remote for the isolated mirror
+        shell: bash
+        run: |
+          set -euo pipefail
+          auth_header="$(git config --get http.https://github.com/.extraheader)"
+          test -n "$auth_header"
+          git --git-dir=cleaned.git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          git --git-dir=cleaned.git config http.https://github.com/.extraheader "$auth_header"
+          unset auth_header
+
       - name: Atomically update only main and v1.0.0 using explicit leases
         shell: bash
         run: |
