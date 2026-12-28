@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/prepare-history-cleanup.yml"
+      - ".github/workflows/deploy-clean-history.yml"
       - "tools/secure-history-cleanup.py"
   workflow_dispatch:
 
