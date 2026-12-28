@@ -7,6 +7,7 @@ private original mirror backup and a separate cleaned mirror. It NEVER pushes.
 """
 from __future__ import annotations
 
+import ast
 import os
 import re
 import shutil
@@ -46,12 +47,20 @@ def extract_revoked_a6_token(mirror: Path) -> str:
     found: list[str] = []
     for path in FLAGGED_FILES:
         source = run(["git", "show", f"{FLAGGED_COMMIT}:{path}"], cwd=mirror)
-        matches = TOKEN_ASSIGNMENT.findall(source)
-        values = [value for _, value in matches]
+        tree = ast.parse(source, filename=path)
+        values = []
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Assign) and any(
+                isinstance(target, ast.Name) and target.id.lower() == "token"
+                for target in node.targets
+            ):
+                if isinstance(node.value, ast.Constant) and isinstance(node.value.value, str):
+                    values.append(node.value.value)
+            elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) and node.target.id.lower() == "token":
+                if isinstance(node.value, ast.Constant) and isinstance(node.value.value, str):
+                    values.append(node.value.value)
         if len(values) != 1:
-            raise RuntimeError(
-                f"Expected exactly one token assignment in flagged historical file: {path}"
-            )
+            raise RuntimeError(f"Expected exactly one literal token assignment in flagged historical file: {path}")
         found.extend(values)
 
     unique = set(found)
