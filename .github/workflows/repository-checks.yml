@@ -1,0 +1,36 @@
+name: Repository checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    env:
+      PYTHONUTF8: "1"
+      PYTHONIOENCODING: utf-8
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Verify environment
+        shell: pwsh
+        run: |
+          python --version
+          node --version
+      - name: Check frozen directories and documentation
+        shell: pwsh
+        run: python ".github/scripts/check_repository.py"
+      - name: Run existing V3.1 suite
+        shell: pwsh
+        run: python "自选作品/测试/全部测试.py"
