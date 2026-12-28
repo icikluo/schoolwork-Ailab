@@ -1,0 +1,112 @@
+name: Prepare cleaned Git history (no push)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/prepare-history-cleanup.yml"
+      - "tools/secure-history-cleanup.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prepare-history-cleanup
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Rewrite revoked A6 credential in isolated mirror
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Install git-filter-repo
+        run: |
+          python -m pip install --user git-filter-repo
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Clone private-in-runner mirror and prepare cleaned copy
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --mirror "https://github.com/${GITHUB_REPOSITORY}.git" original.git
+          git clone --mirror original.git cleaned.git
+          git --git-dir=original.git show-ref > refs-before.txt
+
+      - name: Extract only the revoked A6 token without printing it
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import os, re, subprocess
+          from pathlib import Path
+
+          repo = Path("original.git")
+          commit = "4b0b6cdea721450afb8c0cad9cdc659aef6acd5f"
+          files = (
+              "作业/A6/合并MR2.py",
+              "作业/A6/同伴复看MR2.py",
+              "作业/A6/处理Issue3.py",
+          )
+          pattern = re.compile(r"""(?m)^\s*token\s*=\s*(['"])([^'"\r\n]+)\1\s*(?:#.*)?$""")
+          values = []
+          for path in files:
+              raw = subprocess.check_output(
+                  ["git", f"--git-dir={repo}", "show", f"{commit}:{path}"],
+                  text=True, encoding="utf-8"
+              )
+              found = pattern.findall(raw)
+              if len(found) != 1:
+                  raise SystemExit(f"Stopped: expected one token assignment in {path}")
+              values.append(found[0][1])
+          if len(set(values)) != 1 or len(values[0]) < 12:
+              raise SystemExit("Stopped: flagged A6 files do not contain one identical credential")
+          replacement = Path(os.environ.get("RUNNER_TEMP", "/tmp")) / "a6-replacements.txt"
+          replacement.write_text(
+              f"literal:{values[0]}==>***REVOKED_A6_CREDENTIAL_REMOVED***\n",
+              encoding="utf-8"
+          )
+          os.chmod(replacement, 0o600)
+          print("Validated one identical revoked A6 credential across the three flagged files.")
+          print("Credential value was not printed.")
+          PY
+
+      - name: Rewrite isolated mirror only
+        shell: bash
+        run: |
+          set -euo pipefail
+          git --git-dir=cleaned.git filter-repo --force \
+            --replace-text "$RUNNER_TEMP/a6-replacements.txt"
+          rm -f "$RUNNER_TEMP/a6-replacements.txt"
+          git --git-dir=cleaned.git show-ref > refs-after.txt
+          echo "Cleaned mirror refs:"
+          cat refs-after.txt
+
+      - name: Scan every ref in cleaned mirror
+        run: |
+          docker run --rm \
+            -v "$PWD/cleaned.git:/repo" \
+            zricethezav/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
+            detect --source=/repo --log-opts="--all" --redact --exit-code 1
+
+      - name: Create and verify review-only bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          git --git-dir=cleaned.git bundle create schoolwork-Ailab-cleaned.bundle --all
+          git bundle verify schoolwork-Ailab-cleaned.bundle
+          sha256sum schoolwork-Ailab-cleaned.bundle > bundle.sha256
+          echo "Created a cleaned bundle for review. No remote refs were changed."
+
+      - name: Upload cleaned bundle and ref manifests
+        uses: actions/upload-artifact@v4
+        with:
+          name: cleaned-history-review-bundle
+          path: |
+            schoolwork-Ailab-cleaned.bundle
+            bundle.sha256
+            refs-before.txt
+            refs-after.txt
+          if-no-files-found: error
+          retention-days: 7
