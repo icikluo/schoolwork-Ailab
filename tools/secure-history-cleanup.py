@@ -51,12 +51,12 @@ def extract_revoked_a6_token(mirror: Path) -> str:
         values = []
         for node in ast.walk(tree):
             if isinstance(node, ast.Assign) and any(
-                isinstance(target, ast.Name) and target.id.lower() == "token"
+                isinstance(target, ast.Name) and "token" in target.id.lower()
                 for target in node.targets
             ):
                 if isinstance(node.value, ast.Constant) and isinstance(node.value.value, str):
                     values.append(node.value.value)
-            elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) and node.target.id.lower() == "token":
+            elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) and node."token" in target.id.lower():
                 if isinstance(node.value, ast.Constant) and isinstance(node.value.value, str):
                     values.append(node.value.value)
         if len(values) != 1:
