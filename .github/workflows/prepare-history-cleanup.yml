@@ -105,9 +105,14 @@ jobs:
         run: |
           set -euo pipefail
           git --git-dir=cleaned.git bundle create schoolwork-Ailab-cleaned.bundle --all
-          git bundle verify schoolwork-Ailab-cleaned.bundle
+          mkdir bundle-verify
+          git -C bundle-verify init --quiet
+          git -C bundle-verify bundle verify ../schoolwork-Ailab-cleaned.bundle
+          cut -d' ' -f2 refs-before.txt | sort > refs-before-names.txt
+          cut -d' ' -f2 refs-after.txt | sort > refs-after-names.txt
+          diff -u refs-before-names.txt refs-after-names.txt
           sha256sum schoolwork-Ailab-cleaned.bundle > bundle.sha256
-          echo "Created a cleaned bundle for review. No remote refs were changed."
+          echo "Created and verified a cleaned bundle. All original ref names are preserved; no remote refs were changed."
 
       - name: Upload cleaned bundle and ref manifests
         uses: actions/upload-artifact@v4
