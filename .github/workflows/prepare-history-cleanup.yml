@@ -114,6 +114,27 @@ jobs:
           sha256sum schoolwork-Ailab-cleaned.bundle > bundle.sha256
           echo "Created and verified a cleaned bundle. All original ref names are preserved; no remote refs were changed."
 
+      - name: Independently restore bundle and verify all tip trees
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum -c bundle.sha256
+          git clone --mirror "$PWD/schoolwork-Ailab-cleaned.bundle" restored.git
+          git --git-dir=restored.git fsck --full --no-reflogs
+          git --git-dir=restored.git show-ref > restored-refs.txt
+          diff -u refs-after.txt restored-refs.txt
+          while read -r old ref; do
+            before=$(git --git-dir=original.git rev-parse "$ref^{tree}")
+            after=$(git --git-dir=restored.git rev-parse "$ref^{tree}")
+            if [ "$before" != "$after" ]; then
+              echo "Tree mismatch: $ref"
+              exit 1
+            fi
+            printf '%s %s\n' "$ref" "$after"
+          done < refs-before.txt > verified-tip-trees.txt
+          cat verified-tip-trees.txt
+          echo "All branch and tag tip trees are byte-identical after restore."
+
       - name: Upload cleaned bundle and ref manifests
         uses: actions/upload-artifact@v4
         with:
@@ -123,5 +144,7 @@ jobs:
             bundle.sha256
             refs-before.txt
             refs-after.txt
+            verified-tip-trees.txt
+            restored-refs.txt
           if-no-files-found: error
           retention-days: 7
