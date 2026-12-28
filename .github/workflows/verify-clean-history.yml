@@ -1,0 +1,53 @@
+name: Verify cleaned remote Git history
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/verify-clean-history.yml
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Download reviewed refs manifest
+        uses: actions/download-artifact@v4
+        with:
+          name: cleaned-history-review-bundle
+          repository: ${{ github.repository }}
+          run-id: 52316981550
+          github-token: ${{ github.token }}
+          path: reviewed-bundle
+
+      - name: Independently clone and verify exact remote refs
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --mirror "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" final.git
+          git --git-dir=final.git fsck --full --no-reflogs
+          LC_ALL=C sort -k2,2 reviewed-bundle/refs-after.txt > expected-refs.txt
+          git --git-dir=final.git show-ref | LC_ALL=C sort -k2,2 > actual-refs.txt
+          diff -u expected-refs.txt actual-refs.txt
+          test "$(git --git-dir=final.git rev-parse refs/heads/main)" = "ec7b24fc0c8c0a8416e044ef8a4d50e59d6f3f22"
+          test "$(git --git-dir=final.git rev-parse refs/heads/feature/plan-a)" = "25c7c32291616a852c34e476debab9957084ea56"
+          test "$(git --git-dir=final.git rev-parse refs/heads/feature/plan-b)" = "a71dd927ff9c999ea2e7ced7a54d0e6d524af366"
+          test "$(git --git-dir=final.git rev-parse refs/heads/feature/v0.6-growth)" = "828a8bd21b5e7227d56299bd26fb675691c6c117"
+          test "$(git --git-dir=final.git rev-parse refs/tags/v1.0.0)" = "88b6abe254d625458824593361ee27f8a6c0f7f4"
+          if git --git-dir=final.git show-ref --verify --quiet refs/heads/ops/deploy-clean-history; then
+            echo "Temporary deployment branch still exists."
+            exit 1
+          fi
+
+      - name: Scan all refs in the independently cloned remote
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm -v "$PWD/final.git:/repo" \
+            zricethezav/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
+            detect --source=/repo --log-opts="--all" --redact --exit-code 1
