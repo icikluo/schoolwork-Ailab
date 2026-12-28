@@ -56,7 +56,7 @@ def extract_revoked_a6_token(mirror: Path) -> str:
             ):
                 if isinstance(node.value, ast.Constant) and isinstance(node.value.value, str):
                     values.append(node.value.value)
-            elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) and node."token" in target.id.lower():
+            elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) and "token" in node.target.id.lower():
                 if isinstance(node.value, ast.Constant) and isinstance(node.value.value, str):
                     values.append(node.value.value)
         if len(values) != 1:
