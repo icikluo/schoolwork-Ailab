@@ -2,7 +2,7 @@
 
 **饮食记录、计划安排、训练动作库与互动小窝**｜《人机协同编程与工作流基础》课程自选作品
 
-[运行说明](#快速运行) · [作品与架构](#作品与架构) · [课程作业索引](docs/课程作业索引.md) · [测试与版本记录](docs/版本与测试索引.md) · [仓库结构审查](docs/仓库结构审查.md) · [交接说明](docs/仓库交接与复现.md)
+[运行说明](#快速运行) · [作品与架构](#作品与架构) · [课程作业索引](docs/课程作业索引.md) · [测试与版本记录](docs/版本与测试索引.md) · [仓库结构审查](docs/仓库结构审查.md) · [最新验收与待办](docs/仓库治理状态.md) · [交接说明](docs/仓库交接与复现.md)
 
 > V3.1 是已完成定版的最终作品；当前远端可见 `v1.0.0` 标签，但它不是 V3.1 专用标签；GitHub Releases 目前为空，V3.1.0 Release 尚未发布。本仓库后续仅整理工程文档、证据、测试流程和发布管理，不新增产品功能。AI 对话、拍照记餐、会员与充值为本地教学模拟，无服务端、真实模型或支付。饮食与运动内容仅为软件流程演示，不构成个体化医疗或营养建议。
 
@@ -83,13 +83,13 @@ V3.1 发布前，本机已通过 14/14 个基础测试脚本、4 组真实浏览
 
 ## 版本与协作
 
-- [V3.1 发布提交](https://github.com/icikluo/schoolwork-Ailab/commit/0c776b145467c817e9a945855ae9086845ca9396)
+- [V3.1 定版提交（清理后历史）](https://github.com/icikluo/schoolwork-Ailab/commit/a01aac12acc04cdfcbeaae60d99a1c6aeb0b2031)
 - [版本更替与缺陷记录](版本更替说明.md)
 - [人机协同决策记录](V3.1人机协同决策记录.md)
 - [课程审查与改进方案（发布前预评）](课程审查与改进方案.md)
 - [完整文档导航](docs/README.md)
 - [贡献指南](CONTRIBUTING.md) · [发布与维护](docs/发布与维护.md)
-- [发布时 README（历史快照）](https://github.com/icikluo/schoolwork-Ailab/blob/0c776b145467c817e9a945855ae9086845ca9396/README.md)
+- [发布时 README（历史快照）](https://github.com/icikluo/schoolwork-Ailab/blob/a01aac12acc04cdfcbeaae60d99a1c6aeb0b2031/README.md)
 
 ### 许可与边界
 

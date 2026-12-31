@@ -20,6 +20,7 @@
 | **GitHub Actions 权限与工作流生命周期** | [自动化工作流审查](自动化工作流审查.md) |
 | 版本发布说明 | [V3.1.0 Release Notes](RELEASE_NOTES_v3.1.0.md) |
 | 发布管理 | [发布与维护](发布与维护.md) |
+| 当前治理状态、真人待补项与发布门槛 | [仓库治理状态](仓库治理状态.md) |
 | 本次仓库优化实测 | [仓库验收记录](仓库验收记录.md) |
 | 现有许可证 | [LICENSE](../LICENSE) |
 
@@ -30,4 +31,4 @@
 - “学习/非商业用途”是项目使用目的说明，不自动等同于第三方素材允许公开再分发。
 - 课程证据中的现场实操、真人协作与个人反思必须由实际参与者完成，不能由自动化测试替代。
 
-旧版 README 与 AGENTS 原文由 [V3.1 发布提交](https://github.com/icikluo/schoolwork-Ailab/tree/0c776b145467c817e9a945855ae9086845ca9396) 保存，便于追溯；后续仓库工作不改变作品源码和原始作业内容。
+旧版 README 与 AGENTS 原文由 [V3.1 发布提交](https://github.com/icikluo/schoolwork-Ailab/tree/a01aac12acc04cdfcbeaae60d99a1c6aeb0b2031) 保存，便于追溯；后续仓库工作不改变作品源码和原始作业内容。

@@ -1,6 +1,6 @@
 # AGENTS.md · 食谱搭配 V3.1
 
-本文件是给接手仓库的人与 AI 代理的当前操作约定。历史完整约定保留在 [V3.1 发布提交中的 AGENTS.md](https://github.com/icikluo/schoolwork-Ailab/blob/0c776b145467c817e9a945855ae9086845ca9396/AGENTS.md)。
+本文件是给接手仓库的人与 AI 代理的当前操作约定。历史完整约定保留在 [V3.1 发布提交中的 AGENTS.md](https://github.com/icikluo/schoolwork-Ailab/blob/a01aac12acc04cdfcbeaae60d99a1c6aeb0b2031/AGENTS.md)。
 
 ## 首先确认范围
 

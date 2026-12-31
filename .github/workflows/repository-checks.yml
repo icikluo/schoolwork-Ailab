@@ -34,3 +34,7 @@ jobs:
       - name: Run existing V3.1 suite
         shell: pwsh
         run: python "自选作品/测试/全部测试.py"
+
+      - name: Smoke-test seven local HTTP entry points
+        shell: pwsh
+        run: python ".github/scripts/smoke_preview.py"
