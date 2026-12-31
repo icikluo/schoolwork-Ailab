@@ -26,7 +26,6 @@ jobs:
   deploy:
     # One-time history cleanup is complete; prevent accidental reruns.
     if: ${{ false }}
-    if: ${{ inputs.confirm_deploy == 'UPDATE_MAIN_AND_V1_0_0' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
