@@ -18,6 +18,8 @@ concurrency:
 
 jobs:
   prepare:
+    # One-time history cleanup is complete; prevent accidental reruns.
+    if: ${{ false }}
     name: Rewrite revoked A6 credential in isolated mirror
     runs-on: ubuntu-latest
     timeout-minutes: 30
